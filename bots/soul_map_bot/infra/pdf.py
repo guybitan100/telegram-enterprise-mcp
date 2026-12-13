@@ -19,10 +19,9 @@ body { margin: 0; padding: 9mm 14mm 4mm; direction: rtl; color: #f6f1ff;
        font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 10.5pt; line-height: 1.35; }
 h1 { font-family: 'Suez One', serif; color: #f5c556; text-align: center; font-size: 24pt;
      margin: 0 0 2mm; font-weight: normal; }
-.capsule { margin: 0 auto 3mm; width: fit-content; border: 1.5px solid #f5c556; border-radius: 999px;
-           background: linear-gradient(180deg, #3b2f86 0%, #241b5c 45%, #120c33 100%);
-           box-shadow: 0 1.6mm 0 #8a6a1c, 0 2.6mm 3mm rgba(0,0,0,.65),
-                       inset 0 0.8mm 0 rgba(255,255,255,.28), inset 0 -1.2mm 2mm rgba(0,0,0,.45);
+.capsule { margin: 0 auto 4mm; width: fit-content; border: 1.5px solid #f5c556; border-radius: 999px;
+           background: #2a2070; border-top-color: #ffe08a;
+           box-shadow: 0 1.4mm 0 #a87a1e, 0 2.4mm 0 #4a360c;
            padding: 2mm 8mm; text-align: center;
            font-family: 'Suez One', serif; font-size: 17pt; color: #f5c556; }
 .capsule span { color: #f6f1ff; font-size: 13pt; }
@@ -40,13 +39,15 @@ b { color: #f5c556; }
 .card p { margin: 1mm 0 0; font-size: 9.5pt; }
 .calc { direction: ltr; unicode-bidi: bidi-override; text-align: right; color: #bdb3e0; font-size: 9pt; }
 .balls { display: inline-flex; gap: 2.5mm; margin: 0 0 0 4mm; vertical-align: middle; }
-.ball { width: 9mm; height: 9mm; border-radius: 50%; color: #2a1a00;
-        background: radial-gradient(circle at 35% 30%, #fff6d8 0%, #f5c556 38%, #c48a1e 78%, #7a520c 100%);
-        box-shadow: 0 1mm 1.6mm rgba(0,0,0,.7), inset 0 -0.8mm 1.2mm rgba(0,0,0,.35);
+.ball { position: relative; width: 9mm; height: 9mm; border-radius: 50%; color: #2a1a00;
+        background: #f5c556; box-shadow: 0 0.9mm 0 #a87a1e, 0 1.6mm 0 #4a360c;
         font-weight: 700; font-size: 12pt; text-align: center; line-height: 9mm; }
-.ball.key { box-shadow: 0 0 0 1.1mm #7fd8ff, 0 1.6mm 2mm rgba(0,0,0,.75), inset 0 -0.8mm 1.2mm rgba(0,0,0,.35); }
-.ball.strong { margin-right: 4mm; color: #3a0016;
-        background: radial-gradient(circle at 35% 30%, #ffe1ea 0%, #ff7aa2 40%, #c93c68 80%, #7d1a3a 100%); }
+.ball::before { content: ""; position: absolute; top: 1.1mm; left: 1.8mm; width: 3mm; height: 1.8mm;
+        border-radius: 50%; background: #fff3c4; }
+.ball.key { box-shadow: 0 0 0 1.1mm #7fd8ff, 0 2mm 0 #4a360c; }
+.ball.strong { margin-right: 4mm; color: #3a0016; background: #ff7aa2;
+        box-shadow: 0 0.9mm 0 #b8456a, 0 1.6mm 0 #5a1530; }
+.ball.strong::before { background: #ffd6e2; }
 .lotto small { color: #bdb3e0; }
 .foot { text-align: center; color: #bdb3e0; margin-top: 1mm; font-size: 9.5pt; }
 """

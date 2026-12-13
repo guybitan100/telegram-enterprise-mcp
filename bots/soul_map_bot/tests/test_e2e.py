@@ -338,6 +338,21 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         await self.feed(text_update("/stats", uid=1))
         self.assertIn("מפות ששולמו: 0", self.texts()[-1])
 
+    async def test_free_mode_gives_everyone_the_full_map(self):
+        import infra.bot as bot_module
+
+        bot_module.FREE_MODE = True
+        try:
+            await self.feed(text_update("משה כהן בן רחל 3.5.1990"))
+            rows = self.session.of(SendMessage)[-1].reply_markup.inline_keyboard
+            self.assertIn("חינם", rows[0][0].text)
+            self.assertNotIn("coupon", [b.callback_data for row in rows for b in row])
+            await self.feed(callback_update("pay"))
+            self.assertFalse(self.session.of(SendInvoice))
+            self.assertIn("לשם הנאה והשראה בלבד", self.texts()[-1])
+        finally:
+            bot_module.FREE_MODE = False
+
     async def test_admin_coupon_gives_one_free_reading_per_user(self):
         await self.feed(text_update("/coupon 3", uid=1))
         created = self.texts()[-1]

@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 os.environ["BOT_TOKEN"] = "123456789:offline-test-token"
 os.environ["ADMIN_ID"] = "1"
 os.environ["BOT_USERNAME"] = "SoulMapTestBot"
-os.environ["PRICE_STARS"] = "5"
+os.environ["PRICE_STARS"] = "2"
 
 from aiogram.client.session.base import BaseSession  # noqa: E402
 from aiogram.fsm.storage.memory import MemoryStorage  # noqa: E402
@@ -25,6 +25,7 @@ from aiogram.methods import (  # noqa: E402
     SendInvoice,
     SendMediaGroup,
     SendMessage,
+    SendPhoto,
 )
 from aiogram.types import (  # noqa: E402
     CallbackQuery,
@@ -54,7 +55,7 @@ class FakeSession(BaseSession):
 
     async def make_request(self, bot, method, timeout=None):
         self.calls.append(method)
-        if isinstance(method, (SendMessage, SendInvoice, SendDocument)):
+        if isinstance(method, (SendMessage, SendInvoice, SendDocument, SendPhoto)):
             if self.fail_messages and isinstance(method, SendMessage):
                 self.fail_messages -= 1
                 raise RuntimeError("telegram down")
@@ -101,13 +102,13 @@ def callback_update(data, uid=USER):
     ))
 
 
-def checkout_update(payload, amount=5, uid=USER):
+def checkout_update(payload, amount=2, uid=USER):
     return Update(update_id=3, pre_checkout_query=PreCheckoutQuery(
         id="pcq", from_user=user(uid), currency="XTR", total_amount=amount, invoice_payload=payload,
     ))
 
 
-def paid_update(payload, amount=5, charge="charge-1", uid=USER):
+def paid_update(payload, amount=2, charge="charge-1", uid=USER):
     return Update(update_id=4, message=Message(
         message_id=5, date=datetime.now(timezone.utc), chat=Chat(id=uid, type="private"),
         from_user=user(uid),
@@ -150,7 +151,21 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         await self.feed(text_update("/start"))
         welcome = self.texts()[-1]
         self.assertIn("מפת המזל", welcome)
-        self.assertIn("5 ⭐", welcome)
+        self.assertIn("2 ⭐", welcome)
+
+    async def test_start_shows_a_sample_map_first(self):
+        await self.feed(text_update("/start"))
+        photo = self.session.of(SendPhoto)[0]
+        self.assertEqual(photo.photo.path, app.SAMPLE_IMAGE)
+        self.assertTrue(app.SAMPLE_IMAGE.is_file())
+        self.assertIn("ככה נראית מפת מזל אמיתית", photo.caption)
+        self.assertIn("2 ⭐", photo.caption)
+        self.assertLess(self.session.calls.index(photo), self.session.calls.index(self.session.of(SendMessage)[0]))
+        await self.feed(callback_update("sample_pdf"))
+        document = self.session.of(SendDocument)[-1]
+        self.assertEqual(document.document.filename, "דוגמה - מפת המזל.pdf")
+        self.assertTrue(document.document.data.startswith(b"%PDF"))
+        self.assertFalse(self.session.of(SendInvoice))
 
     async def test_step_by_step_questions_then_teaser(self):
         await self.answer_questions()
@@ -168,7 +183,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("נתיב החיים <b>", teaser)
         button = self.session.of(SendMessage)[-1].reply_markup.inline_keyboard[0][0]
         self.assertEqual(button.callback_data, "pay")
-        self.assertIn("5 כוכבים", button.text)
+        self.assertIn("2 כוכבים", button.text)
 
     async def test_invalid_answers_are_asked_again(self):
         await self.feed(callback_update("go"))
@@ -200,7 +215,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         invoices = self.session.of(SendInvoice)
         self.assertEqual(len(invoices), 2)
         self.assertEqual(invoices[0].currency, "XTR")
-        self.assertEqual(invoices[0].prices[0].amount, 5)
+        self.assertEqual(invoices[0].prices[0].amount, 2)
         self.assertEqual(invoices[0].payload, invoices[1].payload)
 
     async def test_checkout_validation(self):

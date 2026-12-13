@@ -36,4 +36,4 @@ SUPPORT_HANDLE = os.getenv("SUPPORT_HANDLE", "guybit5").lstrip("@")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 TIME_ZONE = os.getenv("TIME_ZONE", "Asia/Jerusalem")
 # Price of one full soul-map reading in Telegram Stars (XTR).
-PRICE_STARS = env_int("PRICE_STARS", 5, 1, 25_000)
+PRICE_STARS = env_int("PRICE_STARS", 2, 1, 25_000)

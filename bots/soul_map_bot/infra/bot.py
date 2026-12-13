@@ -86,6 +86,21 @@ def start_keyboard() -> InlineKeyboardMarkup:
     return keyboard([("✨ לגלות את מפת המזל", "go")], [("📜 המפות שלי", "mine")])
 
 
+# A fictional person for the free sample shown before payment.
+SAMPLE = Details("דנה", "מיכל", True, date(1992, 4, 14))
+SAMPLE_IMAGE = ROOT / "assets" / "sample.png"  # rendered by tools/render_sample.py
+SAMPLE_CAPTION = (
+    "👀 <b>ככה נראית מפת מזל אמיתית</b> (דוגמה של דנה בת מיכל)\n\n"
+    "מזל ותחזית יומית, ספירת המזל, פרשת הלידה, גימטריה, נומרולוגיה, "
+    "מספרי מזל ללוטו ו־3 קלפי טארוט, וגם קובץ PDF לשמירה.\n\n"
+    f"✨ המפה שלך: רק {PRICE_STARS} ⭐"
+)
+
+
+def sample_keyboard() -> InlineKeyboardMarkup:
+    return keyboard([("📄 דוגמה מלאה ב-PDF", "sample_pdf")], [("✨ אני רוצה מפה משלי", "go")])
+
+
 def unlock_keyboard(user_id: int) -> InlineKeyboardMarkup:
     label = "🔓 פתיחת המפה (מנהל: חינם)" if is_admin(user_id) else f"⭐ פתיחת המפה המלאה · {PRICE_STARS} כוכבים"
     return keyboard([(label, "pay")], [("✏️ לתקן פרטים", "go")])
@@ -121,7 +136,34 @@ async def ask_name(message: Message, state: FSMContext) -> None:
 @dp.message(CommandStart())
 async def start(message: Message, state: FSMContext) -> None:
     await state.clear()
+    await send_sample(message)
     await message.answer(WELCOME, reply_markup=start_keyboard())
+
+
+async def send_sample(message: Message) -> None:
+    """Show a full example map before asking for anything, so users see what they get."""
+    if not SAMPLE_IMAGE.is_file():
+        log.warning("Sample image missing at %s", SAMPLE_IMAGE)
+        return
+    await message.answer_photo(FSInputFile(SAMPLE_IMAGE), caption=SAMPLE_CAPTION,
+                               reply_markup=sample_keyboard())
+
+
+@dp.callback_query(F.data == "sample_pdf")
+async def sample_pdf(query: CallbackQuery) -> None:
+    await query.answer("מכין את הדוגמה…")
+    reading = make_reading(SAMPLE.name, SAMPLE.mother, SAMPLE.dob, SAMPLE.female, today())
+    try:
+        data = await asyncio.to_thread(render_pdf, reading)
+    except Exception:
+        log.exception("Could not render the sample PDF")
+        return
+    await bot.send_document(
+        query.message.chat.id,
+        BufferedInputFile(data, filename="דוגמה - מפת המזל.pdf"),
+        caption=f"📄 דוגמה מלאה. המפה שלך: {PRICE_STARS} ⭐",
+        reply_markup=keyboard([("✨ אני רוצה מפה משלי", "go")]),
+    )
 
 
 @dp.message(Command("new"))

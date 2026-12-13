@@ -7,13 +7,14 @@ the full content. Entertainment only; never presented as a real prediction.
 
 ## Flow
 
-1. `/start` shows the welcome and the price. **✨ לגלות את מפת המזל** starts
+1. `/start` first sends a sample map image (a fictional person, `assets/sample.png`)
+   with a **📄 דוגמה מלאה ב-PDF** button, then the welcome and the price. **✨ לגלות את מפת המזל** starts
    four questions: first name (no family name needed), mother's name, בן/בת (buttons) and Gregorian
    birth date (`3.5.1990`). Users can also send everything in one line, the way
    TikTok comments look: `משה בן רחל 3.5.1990`.
 2. The bot replies with a free preview (name, age, Hebrew birth date, sign) and
    a **⭐ פתיחת המפה המלאה** button.
-3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 5 per
+3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 2 per
    reading). After payment the bot reveals the reading section by section:
    identity card, sign and daily forecast, birth parasha (Israel schedule),
    gematria and name number, numerology, lucky Lotto numbers (6 of 1–37 plus
@@ -35,7 +36,7 @@ without writing them to shell history. Optional `.env` settings:
 ```dotenv
 BOT_USERNAME=SoulMapBot     # checked at startup, used for the share button
 SUPPORT_HANDLE=guybit5
-PRICE_STARS=5
+PRICE_STARS=2
 TIME_ZONE=Asia/Jerusalem    # decides when "today's" forecast changes
 LOG_LEVEL=INFO
 ```

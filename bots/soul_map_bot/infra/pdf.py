@@ -16,31 +16,31 @@ CSS = """
 @page { size: A4; margin: 9mm 0; background: #2a1d5c; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 0 14mm; direction: rtl; color: #f6f1ff; text-align: center;
-       font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 13pt; line-height: 1.35; }
-h1 { font-family: 'Suez One', serif; color: #f5c556; font-size: 24pt; margin: 0 0 2mm; font-weight: normal; }
+       font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 13.7pt; line-height: 1.27; }
+h1 { font-family: 'Suez One', serif; color: #f5c556; font-size: 25.2pt; margin: 0 0 2mm; font-weight: normal; }
 .capsule { display: table; margin: 1.5mm auto 4mm; border: 1.5px solid #f5c556; border-radius: 12mm;
            background: #3a2a80; border-top-color: #ffe08a;
            box-shadow: 0 0 0 1.2mm #2a1d5c, 0 0 0 1.6mm #8a6a2a, 0 1.2mm 0 1.6mm #140e33;
            padding: 1.5mm 9mm 2mm; font-family: 'Suez One', serif; color: #f5c556; }
-.capsule .nm { font-size: 28pt; line-height: 1.15; }
-.capsule .of { color: #f6f1ff; font-size: 15pt; line-height: 1.2; }
-.meta { color: #f6f1ff; font-weight: 700; font-size: 14pt; margin-bottom: 3.5mm; line-height: 1.4; }
+.capsule .nm { font-size: 29.4pt; line-height: 1.15; }
+.capsule .of { color: #f6f1ff; font-size: 15.8pt; line-height: 1.2; }
+.meta { color: #f6f1ff; font-weight: 700; font-size: 14.7pt; margin-bottom: 3.5mm; line-height: 1.4; }
 .meta span { color: #f5c556; }
 .box { background: #241a52; border: 1.5px solid #c9a24a; border-top-color: #ffe08a; border-radius: 4mm;
        box-shadow: 0 1mm 0 #140e33; padding: 2mm 6mm 2.5mm; margin-bottom: 2.5mm; page-break-inside: avoid; }
-h2 { font-family: 'Suez One', serif; font-weight: normal; color: #f5c556; font-size: 16pt;
+h2 { font-family: 'Suez One', serif; font-weight: normal; color: #f5c556; font-size: 16.8pt;
      margin: 0 0 1mm; }
 .hero { position: relative; background: #33246e; border-width: 2px; padding: 3mm 6mm 3.5mm; }
-.hero .lbl { color: #d8cdf5; font-size: 12pt; }
-.hero .sign { font-family: 'Suez One', serif; color: #f5c556; font-size: 40pt; line-height: 1.1;
+.hero .lbl { color: #d8cdf5; font-size: 12.6pt; }
+.hero .sign { font-family: 'Suez One', serif; color: #f5c556; font-size: 42pt; line-height: 1.1;
               box-shadow: none; }
-.hero .traits { font-weight: 700; font-size: 15pt; }
-.hero .heb { color: #d8cdf5; font-size: 12pt; }
+.hero .traits { font-weight: 700; font-size: 15.8pt; }
+.hero .heb { color: #d8cdf5; font-size: 12.6pt; }
 .hero .sym { position: absolute; left: 7mm; top: 9mm; width: 20mm; height: 20mm; border-radius: 50%;
              border: 1.5px solid #c9a24a; box-shadow: 0 0 0 1.5mm #33246e, 0 0 0 2.2mm #8a6a2a;
-             color: #f5c556; font-size: 26pt; line-height: 20mm; }
+             color: #f5c556; font-size: 27.3pt; line-height: 20mm; }
 .strip { background: #3d2468; border: 1.5px solid #c9a24a; border-radius: 3mm; padding: 1.5mm 4mm;
-         margin-bottom: 3mm; font-family: 'Suez One', serif; color: #f5c556; font-size: 15pt; }
+         margin-bottom: 3mm; font-family: 'Suez One', serif; color: #f5c556; font-size: 15.8pt; }
 .strip i { font-style: normal; color: #f6f1ff; margin: 0 3mm; }
 b { color: #f5c556; }
 .tip { background: #4a2a6e; border-color: #e8b84e; }
@@ -49,20 +49,20 @@ b { color: #f5c556; }
 .card { display: inline-block; vertical-align: top; width: 30%; margin: 0 1.5mm; }
 .card .pos { color: #ff9ab8; font-weight: 700; }
 .card img { width: 54%; border-radius: 3mm; }
-.card p { margin: 1mm 0 0; font-size: 11.5pt; line-height: 1.3; }
-.calc { direction: ltr; unicode-bidi: bidi-override; color: #d8cdf5; font-size: 11pt; }
+.card p { margin: 1mm 0 0; font-size: 12.1pt; line-height: 1.3; }
+.calc { direction: ltr; unicode-bidi: bidi-override; color: #d8cdf5; font-size: 11.6pt; }
 .balls { display: inline-flex; gap: 3mm; margin: 1mm 0 2mm; }
 .ball { position: relative; width: 11mm; height: 11mm; border-radius: 50%; color: #2a1a00;
         background: #f5c556; box-shadow: 0 0.9mm 0 #a87a1e, 0 1.6mm 0 #4a360c;
-        font-weight: 700; font-size: 15pt; line-height: 11mm; }
+        font-weight: 700; font-size: 15.8pt; line-height: 11mm; }
 .ball::before { content: ""; position: absolute; top: 1.3mm; left: 2.2mm; width: 3.6mm; height: 2.1mm;
         border-radius: 50%; background: #fff3c4; }
 .ball.key { box-shadow: 0 0 0 1.1mm #7fd8ff, 0 2mm 0 #4a360c; }
 .ball.strong { margin-right: 4mm; color: #3a0016; background: #ff7aa2;
         box-shadow: 0 0.9mm 0 #b8456a, 0 1.6mm 0 #5a1530; }
 .ball.strong::before { background: #ffd6e2; }
-small { color: #d8cdf5; font-size: 11.5pt; }
-.foot { color: #d8cdf5; margin-top: 2mm; font-size: 11pt; }
+small { color: #d8cdf5; font-size: 12.1pt; }
+.foot { color: #d8cdf5; margin-top: 2mm; font-size: 11.6pt; }
 """
 
 

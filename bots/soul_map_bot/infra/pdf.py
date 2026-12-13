@@ -117,11 +117,10 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
 {_box("אנרגיה", r.energy)}
 {_box("ספירת המזל", f"<b>{r.sefira_name}</b> (ספירה {r.sefira_number}): {r.sefira_meaning}"
                      f"<br><small>מזל {r.sefira_mazal}, גימטריה {gematria(r.sefira_mazal)}{letter}</small>")}
-<div class="box tip"><h2>יום המזל השבוע</h2>יום <b>{r.lucky_day}</b></div>
+{_box("פרשת הלידה", parasha)}
 </div>
 
 <div class="brk"></div><div class="pg" style="padding-top: {pad2}mm">
-{_box("פרשת הלידה", parasha)}
 {kabbalah}
 {_box("נומרולוגיה",
       f'נתיב החיים <b>{r.life_path}</b>: {r.life_path_meaning}<div class="calc">{r.life_path_calc}</div>'
@@ -135,6 +134,7 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
       "6 מספרים מ־1 עד 37 ומספר חזק מ־1 עד 7, לפי טופס הלוטו של מפעל הפיס. "
       "המספרים מתחלפים כל יום. אין בהם הבטחה לזכייה.</small>")}
 {_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>')}
+<div class="box tip"><h2>יום המזל השבוע</h2>יום <b>{r.lucky_day}</b></div>
 <div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>
 </div>
 </body></html>"""

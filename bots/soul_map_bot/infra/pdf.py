@@ -19,12 +19,13 @@ body { margin: 0; padding: 9mm 14mm 4mm; direction: rtl; color: #f6f1ff;
        font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 10.5pt; line-height: 1.35; }
 h1 { font-family: 'Suez One', serif; color: #f5c556; text-align: center; font-size: 24pt;
      margin: 0 0 2mm; font-weight: normal; }
-.capsule { margin: 0 auto 4mm; width: fit-content; border: 1.5px solid #f5c556; border-radius: 999px;
+.capsule { margin: 0 auto 4mm; width: fit-content; border: 1.5px solid #f5c556; border-radius: 12mm;
            background: #2a2070; border-top-color: #ffe08a;
            box-shadow: 0 1.4mm 0 #a87a1e, 0 2.4mm 0 #4a360c;
-           padding: 2mm 8mm; text-align: center;
+           padding: 1.5mm 8mm 2mm; text-align: center;
            font-family: 'Suez One', serif; font-size: 17pt; color: #f5c556; }
-.capsule span { color: #f6f1ff; font-size: 13pt; }
+.capsule .nm { font-size: 26pt; line-height: 1.15; }
+.capsule .of { color: #f6f1ff; font-size: 13pt; line-height: 1.2; }
 .meta { text-align: center; color: #bdb3e0; margin-bottom: 4mm; }
 .sec { background: #1c1747; border: 1px solid #3a3175; border-radius: 4mm; padding: 2.5mm 5mm;
        margin-bottom: 2.5mm; page-break-inside: avoid; }
@@ -84,7 +85,7 @@ def _html(r: Reading) -> str:
     return f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <style>{CSS}</style></head><body>
 <h1>✦ מפת המזל ✦</h1>
-<div class="capsule">{escape(r.name)} <span>{escape(r.son_of)}</span></div>
+<div class="capsule"><div class="nm">{escape(r.name)}</div><div class="of">{escape(r.son_of)}</div></div>
 <div class="meta">גיל {r.age} · {birthday}<br>{born} ב{escape(r.hebrew_date)} · {r.dob.day}.{r.dob.month}.{r.dob.year}</div>
 <div class="sec"><h2>{symbol} המזל והתחזית</h2>
 מזל <b>{name}</b> — יסוד ה{element} · {traits}{mazal_heb}<br>{r.opening}<br>

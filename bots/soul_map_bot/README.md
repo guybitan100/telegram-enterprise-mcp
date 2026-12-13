@@ -46,9 +46,10 @@ your computer. Set it up once in the repository settings:
 
 1. **Secrets and variables → Actions → Secrets**: `SOULMAPISRAELBOT` = the
    bot token from @BotFather.
-2. **Secrets and variables → Actions → Variables**: `SOUL_MAP_ADMIN_ID` = your
-   numeric Telegram user ID. Optional: `SOUL_MAP_BOT_USERNAME` (without `@`)
-   for the share button.
+2. Your numeric Telegram user ID (free readings and `/stats`) is read from an
+   Actions variable or secret named `SOUL_MAP_ADMIN_ID` or `ADMIN_ID`, if one
+   exists; otherwise the bot runs with no admin. Optional variable:
+   `SOUL_MAP_BOT_USERNAME` (without `@`) for the share button.
 3. **Actions → Soul Map bot → Run workflow** to start it now.
 
 A job may run for at most 6 hours, so a scheduled run starts every 5 hours and

@@ -5,8 +5,10 @@ name: Soul Map bot
 # replaces the previous one (one poller per token). Paid readings are kept
 # between runs in the Actions cache.
 #
-# Needs: secret SOULMAPISRAELBOT (bot token from @BotFather) and variable
-# SOUL_MAP_ADMIN_ID (your numeric Telegram user ID). Optional variable:
+# Needs: secret SOULMAPISRAELBOT (bot token from @BotFather).
+# Admin ID (your numeric Telegram user ID, for free readings and /stats) is read
+# from the first one set of: variable or secret SOUL_MAP_ADMIN_ID or ADMIN_ID.
+# Without one the bot still runs, with no admin. Optional variable:
 # SOUL_MAP_BOT_USERNAME (enables the share button and checks the token).
 
 on:
@@ -59,11 +61,14 @@ jobs:
       - name: Run bot
         env:
           BOT_TOKEN: ${{ secrets.SOULMAPISRAELBOT }}
-          ADMIN_ID: ${{ vars.SOUL_MAP_ADMIN_ID }}
+          ADMIN_ID: ${{ vars.SOUL_MAP_ADMIN_ID || secrets.SOUL_MAP_ADMIN_ID || vars.ADMIN_ID || secrets.ADMIN_ID }}
           BOT_USERNAME: ${{ vars.SOUL_MAP_BOT_USERNAME }}
         run: |
           if [ -z "$BOT_TOKEN" ]; then echo "::error::Secret SOULMAPISRAELBOT is missing"; exit 1; fi
-          if [ -z "$ADMIN_ID" ]; then echo "::error::Variable SOUL_MAP_ADMIN_ID is missing"; exit 1; fi
+          if [ -z "$ADMIN_ID" ]; then
+            echo "::warning::No SOUL_MAP_ADMIN_ID or ADMIN_ID found; running without an admin"
+            export ADMIN_ID=0
+          fi
           # Stop cleanly before the 6-hour job limit; exit code 124 means the timeout ended it.
           timeout --signal=INT 345m python bot.py || [ $? -eq 124 ]
 

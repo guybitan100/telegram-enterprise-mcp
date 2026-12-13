@@ -6,6 +6,7 @@ date), shows a free preview, and unlocks the full reading for Telegram Stars.
 
 import asyncio
 import logging
+from html import escape
 from urllib.parse import quote
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -40,7 +41,16 @@ from .config import (
     SUPPORT_HANDLE,
     TIME_ZONE,
 )
-from .parsing import MOTHER_MAX, NAME_MAX, Details, parse_birth_date, parse_name, parse_one_line
+from .parsing import (
+    MOTHER_MAX,
+    NAME_MAX,
+    Details,
+    date_error,
+    name_error,
+    parse_birth_date,
+    parse_name,
+    parse_one_line,
+)
 from .pdf import pdf_filename, render_pdf
 from .presentation import closing, full_reading, tarot_section, teaser
 from .soul_map import make_reading
@@ -198,7 +208,7 @@ async def got_name(message: Message, state: FSMContext) -> None:
         return
     name = parse_name(message.text, NAME_MAX)
     if not name:
-        await message.answer(f"השם צריך להכיל אותיות בלבד, עד {NAME_MAX} תווים. נסו שוב 🙂")
+        await message.answer(f"⚠️ {escape(name_error(message.text, NAME_MAX))}. נסו שוב 🙂")
         return
     await state.update_data(name=name)
     await state.set_state(Ask.mother)
@@ -209,7 +219,7 @@ async def got_name(message: Message, state: FSMContext) -> None:
 async def got_mother(message: Message, state: FSMContext) -> None:
     mother = parse_name(message.text, MOTHER_MAX)
     if not mother:
-        await message.answer(f"שם האמא צריך להכיל אותיות בלבד, עד {MOTHER_MAX} תווים.")
+        await message.answer(f"⚠️ {escape(name_error(message.text, MOTHER_MAX))}. נסו שוב 🙂")
         return
     await state.update_data(mother=mother)
     await state.set_state(Ask.gender)
@@ -224,7 +234,7 @@ async def got_gender(query: CallbackQuery, state: FSMContext) -> None:
     await query.answer()
     await state.update_data(female=query.data == "g:f")
     await state.set_state(Ask.dob)
-    await query.message.answer("4/4 · מתי נולדת? כתבו תאריך לועזי, למשל <code>3.5.1990</code>")
+    await query.message.answer("4/4 · מתי נולדת? כתבו תאריך לועזי, למשל <code>3.5.1990</code> או <code>3.5.90</code>")
 
 
 @dp.message(Ask.gender)
@@ -236,7 +246,10 @@ async def gender_reminder(message: Message) -> None:
 async def got_dob(message: Message, state: FSMContext) -> None:
     dob = parse_birth_date(message.text, today())
     if not dob:
-        await message.answer("לא הצלחתי לקרוא את התאריך. כתבו יום.חודש.שנה, למשל <code>3.5.1990</code>")
+        await message.answer(
+            f"⚠️ {escape(date_error(message.text, today()))}.\n"
+            "למשל <code>3.5.1990</code> או <code>3.5.90</code>"
+        )
         return
     data = await state.get_data()
     await show_teaser(message, state, Details(data["name"], data["mother"], data["female"], dob))
@@ -402,7 +415,7 @@ async def ask_coupon(query: CallbackQuery, state: FSMContext) -> None:
 async def got_coupon(message: Message, state: FSMContext) -> None:
     code, expires = coupons.check(message.text, today())
     if not code:
-        text = ("הקופון הזה כבר פג תוקף 😔" if expires else "הקוד לא תקין. בדקו ונסו שוב, או שלמו בכוכבים 👇")
+        text = ("הקופון הזה כבר פג תוקף 😔" if expires else "הקוד לא תקין. קוד קופון נראה כך: <code>MAZAL-ABC123DEF</code>. בדקו ונסו שוב, או שלמו בכוכבים 👇")
         await message.answer(text, reply_markup=unlock_keyboard(message.from_user.id))
         await state.set_state(Ask.ready)
         return

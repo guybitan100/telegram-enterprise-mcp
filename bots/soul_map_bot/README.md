@@ -7,13 +7,14 @@ the full content. Entertainment only; never presented as a real prediction.
 
 ## Flow
 
-1. `/start` shows the welcome and the price. **✨ לגלות את מפת המזל** starts
+1. `/start` first sends a sample map image (a fictional person, `assets/sample.png`)
+   with a **📄 דוגמה מלאה ב-PDF** button, then the welcome and the price. **✨ לגלות את מפת המזל** starts
    four questions: first name (no family name needed), mother's name, בן/בת (buttons) and Gregorian
    birth date (`3.5.1990`). Users can also send everything in one line, the way
    TikTok comments look: `משה בן רחל 3.5.1990`.
 2. The bot replies with a free preview (name, age, Hebrew birth date, sign) and
    a **⭐ פתיחת המפה המלאה** button.
-3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 5 per
+3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 2 per
    reading). After payment the bot reveals the reading section by section:
    identity card, sign and daily forecast, birth parasha (Israel schedule),
    gematria and name number, numerology, lucky Lotto numbers (6 of 1–37 plus
@@ -25,6 +26,13 @@ The configured `ADMIN_ID` unlocks readings for free (handy for recording
 TikTok videos) and can use `/stats` for paid counts and total Stars.
 `/paysupport`, `/new`, `/cancel` and `/help` are also available.
 
+**Coupons.** The admin sends `/coupon` (valid 7 days) or `/coupon 30` (1–365
+days) in a private chat to get a free-reading code like `MAZAL-ALAKGUYU7`.
+Users tap **🎟 יש לי קוד קופון** on the preview and send the code. A code works
+once per user until it expires. Codes are signed with the bot token, so they
+survive restarts and rotating the token invalidates them. `/stats` counts
+coupon readings separately.
+
 ## Run
 
 Install Python 3.11+ and Pango for the PDF (`brew install pango` on a Mac),
@@ -35,7 +43,7 @@ without writing them to shell history. Optional `.env` settings:
 ```dotenv
 BOT_USERNAME=SoulMapBot     # checked at startup, used for the share button
 SUPPORT_HANDLE=guybit5
-PRICE_STARS=5
+PRICE_STARS=2
 TIME_ZONE=Asia/Jerusalem    # decides when "today's" forecast changes
 LOG_LEVEL=INFO
 ```
@@ -90,6 +98,7 @@ conflict. Stop the local copy before starting the server one.
 - `infra/pdf.py`: the one-page PDF (WeasyPrint), with the bundled Suez One
   and Assistant fonts in `assets/fonts/` (SIL Open Font License).
 - `infra/parsing.py`: validation of names, dates and the one-line format.
+- `infra/coupons.py`: signed coupon codes with a built-in expiry day.
 - `infra/store.py`: HMAC-signed invoice payloads, XTR checks, and the SQLite
   record of paid readings (one row per Telegram charge id).
 - `infra/bot.py`: aiogram handlers and the question flow.

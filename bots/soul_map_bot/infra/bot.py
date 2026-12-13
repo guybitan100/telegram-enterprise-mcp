@@ -44,6 +44,7 @@ from .parsing import MOTHER_MAX, NAME_MAX, Details, parse_birth_date, parse_name
 from .pdf import pdf_filename, render_pdf
 from .presentation import closing, full_reading, tarot_section, teaser
 from .soul_map import make_reading
+from .coupons import Coupons
 from .store import Store, details_of
 
 
@@ -53,6 +54,8 @@ log = logging.getLogger("soul-map")
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher(storage=MemoryStorage())
 store = Store(DATA_DIR / "soul_map.db", BOT_TOKEN)
+coupons = Coupons(BOT_TOKEN)
+COUPON_DAYS_DEFAULT = 7
 SECTION_DELAY = 1.2  # seconds between revealed sections
 TAROT_DIR = ROOT / "assets" / "tarot"  # card images rendered from the game (tools/render_tarot.mjs)
 
@@ -63,6 +66,7 @@ class Ask(StatesGroup):
     gender = State()
     dob = State()
     ready = State()
+    coupon = State()
 
 
 def today() -> date:
@@ -86,9 +90,24 @@ def start_keyboard() -> InlineKeyboardMarkup:
     return keyboard([("✨ לגלות את מפת המזל", "go")], [("📜 המפות שלי", "mine")])
 
 
+# A fictional person for the free sample shown before payment.
+SAMPLE = Details("דנה", "מיכל", True, date(1992, 4, 14))
+SAMPLE_IMAGE = ROOT / "assets" / "sample.png"  # rendered by tools/render_sample.py
+SAMPLE_CAPTION = (
+    "👀 <b>ככה נראית מפת מזל אמיתית</b> (דוגמה של דנה בת מיכל)\n\n"
+    "מזל ותחזית יומית, ספירת המזל, פרשת הלידה, גימטריה, נומרולוגיה, "
+    "מספרי מזל ללוטו ו־3 קלפי טארוט, וגם קובץ PDF לשמירה.\n\n"
+    f"✨ המפה שלך: רק {PRICE_STARS} ⭐"
+)
+
+
+def sample_keyboard() -> InlineKeyboardMarkup:
+    return keyboard([("📄 דוגמה מלאה ב-PDF", "sample_pdf")], [("✨ אני רוצה מפה משלי", "go")])
+
+
 def unlock_keyboard(user_id: int) -> InlineKeyboardMarkup:
     label = "🔓 פתיחת המפה (מנהל: חינם)" if is_admin(user_id) else f"⭐ פתיחת המפה המלאה · {PRICE_STARS} כוכבים"
-    return keyboard([(label, "pay")], [("✏️ לתקן פרטים", "go")])
+    return keyboard([(label, "pay")], [("🎟 יש לי קוד קופון", "coupon")], [("✏️ לתקן פרטים", "go")])
 
 
 def end_keyboard() -> InlineKeyboardMarkup:
@@ -121,7 +140,34 @@ async def ask_name(message: Message, state: FSMContext) -> None:
 @dp.message(CommandStart())
 async def start(message: Message, state: FSMContext) -> None:
     await state.clear()
+    await send_sample(message)
     await message.answer(WELCOME, reply_markup=start_keyboard())
+
+
+async def send_sample(message: Message) -> None:
+    """Show a full example map before asking for anything, so users see what they get."""
+    if not SAMPLE_IMAGE.is_file():
+        log.warning("Sample image missing at %s", SAMPLE_IMAGE)
+        return
+    await message.answer_photo(FSInputFile(SAMPLE_IMAGE), caption=SAMPLE_CAPTION,
+                               reply_markup=sample_keyboard())
+
+
+@dp.callback_query(F.data == "sample_pdf")
+async def sample_pdf(query: CallbackQuery) -> None:
+    await query.answer("מכין את הדוגמה…")
+    reading = make_reading(SAMPLE.name, SAMPLE.mother, SAMPLE.dob, SAMPLE.female, today())
+    try:
+        data = await asyncio.to_thread(render_pdf, reading)
+    except Exception:
+        log.exception("Could not render the sample PDF")
+        return
+    await bot.send_document(
+        query.message.chat.id,
+        BufferedInputFile(data, filename="דוגמה - מפת המזל.pdf"),
+        caption=f"📄 דוגמה מלאה. המפה שלך: {PRICE_STARS} ⭐",
+        reply_markup=keyboard([("✨ אני רוצה מפה משלי", "go")]),
+    )
 
 
 @dp.message(Command("new"))
@@ -342,6 +388,56 @@ async def open_paid(query: CallbackQuery) -> None:
     await deliver(query.message.chat.id, details_of(row))
 
 
+@dp.callback_query(F.data == "coupon")
+async def ask_coupon(query: CallbackQuery, state: FSMContext) -> None:
+    await query.answer()
+    if "dob" not in await state.get_data():
+        await ask_name(query.message, state)
+        return
+    await state.set_state(Ask.coupon)
+    await query.message.answer("🎟 שלחו את קוד הקופון, למשל <code>MAZAL-ABC123DEF</code>")
+
+
+@dp.message(Ask.coupon, F.text)
+async def got_coupon(message: Message, state: FSMContext) -> None:
+    code, expires = coupons.check(message.text, today())
+    if not code:
+        text = ("הקופון הזה כבר פג תוקף 😔" if expires else "הקוד לא תקין. בדקו ונסו שוב, או שלמו בכוכבים 👇")
+        await message.answer(text, reply_markup=unlock_keyboard(message.from_user.id))
+        await state.set_state(Ask.ready)
+        return
+    data = await state.get_data()
+    details = Details(data["name"], data["mother"], data["female"], date.fromisoformat(data["dob"]))
+    if not await store.redeem_coupon(code, message.from_user.id, details):
+        await message.answer("כבר השתמשת בקופון הזה. אפשר לפתוח את המפה בכוכבים 👇",
+                             reply_markup=unlock_keyboard(message.from_user.id))
+        await state.set_state(Ask.ready)
+        return
+    await message.answer("🎉 הקופון התקבל! המפה בדרך אליך…")
+    await deliver(message.chat.id, details)
+    await state.clear()
+
+
+@dp.message(Command("coupon"))
+async def make_coupon(message: Message) -> None:
+    """Admin only: /coupon [days] creates a free-reading code (default 7 days)."""
+    if not (is_admin(message.from_user.id) and message.chat.type == "private"):
+        return
+    parts = (message.text or "").split()
+    days = COUPON_DAYS_DEFAULT
+    if len(parts) > 1:
+        if not parts[1].isdigit() or not 1 <= int(parts[1]) <= 365:
+            await message.answer("שימוש: /coupon או /coupon 30 (מספר ימים, 1 עד 365)")
+            return
+        days = int(parts[1])
+    code, expires = coupons.create(today(), days)
+    await message.answer(
+        f"🎟 קוד קופון למפה חינם:\n<code>{code}</code>\n\n"
+        f"בתוקף עד {expires.day}.{expires.month}.{expires.year} כולל. "
+        "כל משתמש יכול להשתמש בו פעם אחת."
+    )
+
+
 @dp.message(Command("paysupport"))
 async def support(message: Message) -> None:
     await message.answer(f"תמיכה בתשלומים: @{SUPPORT_HANDLE}")
@@ -351,7 +447,9 @@ async def support(message: Message) -> None:
 async def stats(message: Message) -> None:
     if is_admin(message.from_user.id) and message.chat.type == "private":
         count, stars = store.stats()
-        await message.answer(f"מפות ששולמו: {count}\nסה״כ כוכבים: {stars} ⭐")
+        await message.answer(
+            f"מפות ששולמו: {count}\nסה״כ כוכבים: {stars} ⭐\nמפות בקופון: {store.coupon_count()}"
+        )
 
 
 @dp.message(F.text)

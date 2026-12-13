@@ -69,6 +69,12 @@ class Store:
                 created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
             CREATE INDEX IF NOT EXISTS readings_uid ON readings(uid);
+            CREATE TABLE IF NOT EXISTS coupon_uses(
+                code TEXT NOT NULL,
+                uid INTEGER NOT NULL,
+                created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (code, uid)
+            );
             """
         )
         self.lock = asyncio.Lock()
@@ -99,6 +105,25 @@ class Store:
             self.db.commit()
         return ("accepted" if cursor.rowcount else "replay"), details
 
+    async def redeem_coupon(self, code: str, uid: int, details: Details) -> bool:
+        """Use a coupon once per user; record the free reading for /mine."""
+        async with self.lock:
+            cursor = self.db.execute(
+                "INSERT OR IGNORE INTO coupon_uses(code, uid) VALUES(?, ?)", (code, uid)
+            )
+            if cursor.rowcount:
+                self.db.execute(
+                    "INSERT INTO readings(uid, name, mother, female, dob, amount, charge)"
+                    " VALUES(?,?,?,?,?,0,?)",
+                    (uid, details.name, details.mother, int(details.female),
+                     details.dob.isoformat(), f"coupon:{code}:{uid}"),
+                )
+            self.db.commit()
+        return bool(cursor.rowcount)
+
+    def coupon_count(self) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM coupon_uses").fetchone()[0]
+
     def get(self, reading_id: int) -> sqlite3.Row | None:
         return self.db.execute("SELECT * FROM readings WHERE id=?", (reading_id,)).fetchone()
 
@@ -109,7 +134,7 @@ class Store:
 
     def stats(self) -> tuple[int, int]:
         row = self.db.execute(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS stars FROM readings"
+            "SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS stars FROM readings WHERE amount > 0"
         ).fetchone()
         return row["n"], row["stars"]
 

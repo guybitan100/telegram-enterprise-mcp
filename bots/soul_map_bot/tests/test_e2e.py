@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 os.environ["BOT_TOKEN"] = "123456789:offline-test-token"
 os.environ["ADMIN_ID"] = "1"
 os.environ["BOT_USERNAME"] = "SoulMapTestBot"
-os.environ["PRICE_STARS"] = "5"
+os.environ["PRICE_STARS"] = "2"
 
 from aiogram.client.session.base import BaseSession  # noqa: E402
 from aiogram.fsm.storage.memory import MemoryStorage  # noqa: E402
@@ -25,6 +25,7 @@ from aiogram.methods import (  # noqa: E402
     SendInvoice,
     SendMediaGroup,
     SendMessage,
+    SendPhoto,
 )
 from aiogram.types import (  # noqa: E402
     CallbackQuery,
@@ -54,7 +55,7 @@ class FakeSession(BaseSession):
 
     async def make_request(self, bot, method, timeout=None):
         self.calls.append(method)
-        if isinstance(method, (SendMessage, SendInvoice, SendDocument)):
+        if isinstance(method, (SendMessage, SendInvoice, SendDocument, SendPhoto)):
             if self.fail_messages and isinstance(method, SendMessage):
                 self.fail_messages -= 1
                 raise RuntimeError("telegram down")
@@ -101,13 +102,13 @@ def callback_update(data, uid=USER):
     ))
 
 
-def checkout_update(payload, amount=5, uid=USER):
+def checkout_update(payload, amount=2, uid=USER):
     return Update(update_id=3, pre_checkout_query=PreCheckoutQuery(
         id="pcq", from_user=user(uid), currency="XTR", total_amount=amount, invoice_payload=payload,
     ))
 
 
-def paid_update(payload, amount=5, charge="charge-1", uid=USER):
+def paid_update(payload, amount=2, charge="charge-1", uid=USER):
     return Update(update_id=4, message=Message(
         message_id=5, date=datetime.now(timezone.utc), chat=Chat(id=uid, type="private"),
         from_user=user(uid),
@@ -150,7 +151,21 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         await self.feed(text_update("/start"))
         welcome = self.texts()[-1]
         self.assertIn("מפת המזל", welcome)
-        self.assertIn("5 ⭐", welcome)
+        self.assertIn("2 ⭐", welcome)
+
+    async def test_start_shows_a_sample_map_first(self):
+        await self.feed(text_update("/start"))
+        photo = self.session.of(SendPhoto)[0]
+        self.assertEqual(photo.photo.path, app.SAMPLE_IMAGE)
+        self.assertTrue(app.SAMPLE_IMAGE.is_file())
+        self.assertIn("ככה נראית מפת מזל אמיתית", photo.caption)
+        self.assertIn("2 ⭐", photo.caption)
+        self.assertLess(self.session.calls.index(photo), self.session.calls.index(self.session.of(SendMessage)[0]))
+        await self.feed(callback_update("sample_pdf"))
+        document = self.session.of(SendDocument)[-1]
+        self.assertEqual(document.document.filename, "דוגמה - מפת המזל.pdf")
+        self.assertTrue(document.document.data.startswith(b"%PDF"))
+        self.assertFalse(self.session.of(SendInvoice))
 
     async def test_step_by_step_questions_then_teaser(self):
         await self.answer_questions()
@@ -168,7 +183,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("נתיב החיים <b>", teaser)
         button = self.session.of(SendMessage)[-1].reply_markup.inline_keyboard[0][0]
         self.assertEqual(button.callback_data, "pay")
-        self.assertIn("5 כוכבים", button.text)
+        self.assertIn("2 כוכבים", button.text)
 
     async def test_invalid_answers_are_asked_again(self):
         await self.feed(callback_update("go"))
@@ -200,7 +215,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         invoices = self.session.of(SendInvoice)
         self.assertEqual(len(invoices), 2)
         self.assertEqual(invoices[0].currency, "XTR")
-        self.assertEqual(invoices[0].prices[0].amount, 5)
+        self.assertEqual(invoices[0].prices[0].amount, 2)
         self.assertEqual(invoices[0].payload, invoices[1].payload)
 
     async def test_checkout_validation(self):
@@ -316,6 +331,53 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         await self.feed(text_update("/stats", uid=1))
         self.assertIn("מפות ששולמו: 0", self.texts()[-1])
 
+    async def test_admin_coupon_gives_one_free_reading_per_user(self):
+        await self.feed(text_update("/coupon 3", uid=1))
+        created = self.texts()[-1]
+        self.assertIn("15.12.2026", created)
+        code = created.split("<code>")[1].split("</code>")[0]
+        self.assertTrue(code.startswith("MAZAL-"))
+        # Non-admins cannot create codes.
+        before = len(self.texts())
+        await self.feed(text_update("/coupon"))
+        self.assertEqual(len(self.texts()), before)
+
+        await self.answer_questions()
+        await self.feed(callback_update("coupon"))
+        await self.feed(text_update("MAZAL-AAAAAAAAA"))
+        self.assertIn("הקוד לא תקין", self.texts()[-1])
+        await self.feed(callback_update("coupon"))
+        before = len(self.texts())
+        await self.feed(text_update(code.lower()))
+        self.assertIn("הקופון התקבל", self.texts()[before])
+        self.assertIn("לשם הנאה והשראה בלבד", self.texts()[-1])
+        self.assertFalse(self.session.of(SendInvoice))
+
+        # The same user cannot reuse it; another user can.
+        await self.answer_questions()
+        await self.feed(callback_update("coupon"))
+        await self.feed(text_update(code))
+        self.assertIn("כבר השתמשת", self.texts()[-1])
+        await self.feed(text_update("דנה בת לאה 1.1.1995", uid=77))
+        await self.feed(callback_update("coupon", uid=77))
+        await self.feed(text_update(code, uid=77))
+        self.assertIn("לשם הנאה והשראה בלבד", self.texts()[-1])
+
+        # Coupon maps show in /mine, and /stats counts them apart from paid ones.
+        await self.feed(text_update("/mine"))
+        self.assertEqual(self.session.of(SendMessage)[-1].reply_markup.inline_keyboard[0][0].text, "משה כהן בן רחל")
+        await self.feed(text_update("/stats", uid=1))
+        self.assertIn("מפות ששולמו: 0", self.texts()[-1])
+        self.assertIn("מפות בקופון: 2", self.texts()[-1])
+
+    async def test_coupon_expires(self):
+        code, _ = app.coupons.create(FIXED_TODAY, 1)
+        app.today = lambda: date(2026, 12, 14)
+        await self.answer_questions()
+        await self.feed(callback_update("coupon"))
+        await self.feed(text_update(code))
+        self.assertIn("פג תוקף", self.texts()[-1])
+
     async def test_pay_without_details_restarts(self):
         await self.feed(callback_update("pay"))
         self.assertFalse(self.session.of(SendInvoice))
@@ -351,14 +413,14 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(r.parasha.name, "בראשית")
         self.assertEqual(r.parasha.holiday, "סוכות")
 
-    def test_pdf_fits_one_page_for_longest_names(self):
+    def test_pdf_fits_two_pages_for_longest_names(self):
         from weasyprint import HTML
 
         from infra.pdf import ASSETS, _html
 
         r = make_reading("שששששששששש ששששששששששש", "שששששששששששששש", date(1985, 10, 1), True, FIXED_TODAY)
         document = HTML(string=_html(r), base_url=str(ASSETS)).render()
-        self.assertEqual(len(document.pages), 1)
+        self.assertEqual(len(document.pages), 2)
 
     def test_all_card_images_exist(self):
         for i in range(22):

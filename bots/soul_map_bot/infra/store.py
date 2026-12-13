@@ -1,37 +1,74 @@
-"""SQLite order store for paid readings (Telegram Stars, XTR)."""
+"""Signed invoices and the SQLite record of paid readings (Telegram Stars, XTR).
+
+The invoice payload carries the reading details plus an HMAC over the buyer,
+the price and the details. Payment checks need no server-side pending order,
+so a payment still validates after the bot restarts (for example on the
+GitHub Actions runner, which restarts every few hours). Paid readings are
+stored once per Telegram charge id, which makes payment replays harmless.
+"""
 
 from __future__ import annotations
 
 import asyncio
-import secrets
+import hashlib
+import hmac
 import sqlite3
 from datetime import date
 from pathlib import Path
 
 from .parsing import Details
 
+PAYLOAD_MAX = 128  # Telegram's invoice payload limit, in bytes
+_SIG_LEN = 20
+
+
+class Signer:
+    def __init__(self, secret: str):
+        self.key = hashlib.sha256(b"soul-map-invoice:" + secret.encode()).digest()
+
+    def _sig(self, uid: int, amount: int, body: str) -> str:
+        msg = f"{uid}|{amount}|{body}".encode()
+        return hmac.new(self.key, msg, hashlib.sha256).hexdigest()[:_SIG_LEN]
+
+    def payload(self, uid: int, amount: int, details: Details) -> str:
+        body = f"{details.dob.isoformat()}|{int(details.female)}|{details.name}|{details.mother}"
+        payload = f"{body}|{self._sig(uid, amount, body)}"
+        if len(payload.encode()) > PAYLOAD_MAX:
+            raise ValueError("invoice payload too long")
+        return payload
+
+    def verify(self, payload: str, uid: int, amount: int) -> Details | None:
+        body, _, sig = payload.rpartition("|")
+        if not body or not hmac.compare_digest(sig, self._sig(uid, amount, body)):
+            return None
+        try:
+            dob, female, name, mother = body.split("|")
+            return Details(name, mother, female == "1", date.fromisoformat(dob))
+        except ValueError:
+            return None
+
 
 class Store:
-    def __init__(self, path: Path | str):
+    def __init__(self, path: Path | str, secret: str):
+        self.signer = Signer(secret)
         self.db = sqlite3.connect(path, timeout=30)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA busy_timeout=30000")
         self.db.executescript(
             """
-            CREATE TABLE IF NOT EXISTS orders(
-                id TEXT PRIMARY KEY,
+            CREATE TABLE IF NOT EXISTS readings(
+                id INTEGER PRIMARY KEY,
                 uid INTEGER NOT NULL,
                 name TEXT NOT NULL,
                 mother TEXT NOT NULL,
                 female INTEGER NOT NULL,
                 dob TEXT NOT NULL,
                 amount INTEGER NOT NULL,
-                paid INTEGER NOT NULL DEFAULT 0,
-                charge TEXT UNIQUE,
+                charge TEXT UNIQUE NOT NULL,
                 created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
-            CREATE INDEX IF NOT EXISTS orders_uid ON orders(uid, paid);
+            CREATE INDEX IF NOT EXISTS readings_uid ON readings(uid);
             """
         )
         self.lock = asyncio.Lock()
@@ -39,60 +76,40 @@ class Store:
     def close(self) -> None:
         self.db.close()
 
-    def get(self, order_id: str) -> sqlite3.Row | None:
-        return self.db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
+    def invoice_payload(self, uid: int, details: Details, amount: int) -> str:
+        return self.signer.payload(uid, amount, details)
 
-    async def pending_order(self, uid: int, details: Details, amount: int) -> sqlite3.Row:
-        """Reuse the user's open order for the same person, or create one."""
-        key = (uid, details.name, details.mother, int(details.female), details.dob.isoformat(), amount)
+    def checkout_valid(self, payload: str, uid: int, currency: str, total: int) -> bool:
+        return currency == "XTR" and self.signer.verify(payload, uid, total) is not None
+
+    async def record_payment(self, payment, uid: int, price: int) -> tuple[str, Details | None]:
+        """Accept a signed payment once; Telegram replays of the same charge are reported."""
+        details = None
+        if payment.currency == "XTR" and payment.total_amount == price:
+            details = self.signer.verify(payment.invoice_payload, uid, payment.total_amount)
+        if details is None:
+            return "invalid", None
         async with self.lock:
-            row = self.db.execute(
-                "SELECT * FROM orders WHERE uid=? AND name=? AND mother=? AND female=?"
-                " AND dob=? AND amount=? AND paid=0",
-                key,
-            ).fetchone()
-            if row:
-                return row
-            order_id = secrets.token_urlsafe(18)
-            self.db.execute(
-                "INSERT INTO orders(id, uid, name, mother, female, dob, amount) VALUES(?,?,?,?,?,?,?)",
-                (order_id, *key),
+            cursor = self.db.execute(
+                "INSERT OR IGNORE INTO readings(uid, name, mother, female, dob, amount, charge)"
+                " VALUES(?,?,?,?,?,?,?)",
+                (uid, details.name, details.mother, int(details.female), details.dob.isoformat(),
+                 payment.total_amount, payment.telegram_payment_charge_id),
             )
             self.db.commit()
-            return self.get(order_id)
+        return ("accepted" if cursor.rowcount else "replay"), details
 
-    def checkout_valid(self, order_id: str, uid: int, currency: str, total: int) -> bool:
-        row = self.get(order_id)
-        return bool(row and row["uid"] == uid and not row["paid"]
-                    and currency == "XTR" and total == row["amount"])
+    def get(self, reading_id: int) -> sqlite3.Row | None:
+        return self.db.execute("SELECT * FROM readings WHERE id=?", (reading_id,)).fetchone()
 
-    async def record_payment(self, payment, uid: int) -> tuple[str, sqlite3.Row | None]:
-        """Accept a payment once; reject mismatches; make Telegram replays harmless."""
-        async with self.lock:
-            row = self.get(payment.invoice_payload)
-            valid = bool(row and row["uid"] == uid and payment.currency == "XTR"
-                         and payment.total_amount == row["amount"])
-            if not valid:
-                return "invalid", row
-            if row["paid"]:
-                same = row["charge"] == payment.telegram_payment_charge_id
-                return ("replay" if same else "duplicate"), row
-            self.db.execute(
-                "UPDATE orders SET paid=1, charge=? WHERE id=? AND paid=0",
-                (payment.telegram_payment_charge_id, row["id"]),
-            )
-            self.db.commit()
-            return "accepted", self.get(row["id"])
-
-    def paid_orders(self, uid: int, limit: int = 10) -> list[sqlite3.Row]:
+    def paid_readings(self, uid: int, limit: int = 10) -> list[sqlite3.Row]:
         return self.db.execute(
-            "SELECT * FROM orders WHERE uid=? AND paid=1 ORDER BY created DESC, rowid DESC LIMIT ?",
-            (uid, limit),
+            "SELECT * FROM readings WHERE uid=? ORDER BY id DESC LIMIT ?", (uid, limit)
         ).fetchall()
 
     def stats(self) -> tuple[int, int]:
         row = self.db.execute(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS stars FROM orders WHERE paid=1"
+            "SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS stars FROM readings"
         ).fetchone()
         return row["n"], row["stars"]
 

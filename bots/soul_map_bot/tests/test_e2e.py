@@ -115,7 +115,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.session = FakeSession()
         app.bot.session = self.session
-        app.store = Store(os.path.join(self.tmp.name, "test.db"))
+        app.store = Store(os.path.join(self.tmp.name, "test.db"), "offline-secret")
         app.SECTION_DELAY = 0
         app.today = lambda: FIXED_TODAY
         app.dp.fsm.storage = MemoryStorage()
@@ -203,8 +203,15 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         await self.feed(checkout_update(payload, amount=1))
         await self.feed(checkout_update("forged"))
         await self.feed(checkout_update(payload, uid=99))
+        await self.feed(checkout_update(payload.replace("משה", "דוד")))
         answers = [a.ok for a in self.session.of(AnswerPreCheckoutQuery)]
-        self.assertEqual(answers, [True, False, False, False])
+        self.assertEqual(answers, [True, False, False, False, False])
+
+    async def test_longest_names_fit_invoice_payload(self):
+        details = parse_one_line("שששששששששש ששששששששששש בת שששששששששששששש 30.12.1999", FIXED_TODAY)
+        self.assertIsNotNone(details)
+        payload = app.store.invoice_payload(10**12, details, 25_000)
+        self.assertLessEqual(len(payload.encode()), 128)
 
     async def test_payment_delivers_full_reading_once(self):
         await self.answer_questions()
@@ -226,6 +233,15 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("כבר עובד", self.texts()[-1])
         await self.feed(paid_update(payload, amount=1, charge="c2"))
         self.assertIn("לא הצלחנו לאמת", self.texts()[-1])
+        await self.feed(paid_update(payload, charge="c3", uid=99))
+        self.assertIn("לא הצלחנו לאמת", self.texts()[-1])
+
+        # A restart (new store, same token) still accepts the signed invoice.
+        app.store.close()
+        app.store = Store(os.path.join(self.tmp.name, "fresh.db"), "offline-secret")
+        before = len(self.texts())
+        await self.feed(paid_update(payload, charge="c4"))
+        self.assertEqual(len(self.texts()) - before, 6)
 
         # The paid map is listed under /mine and opens again.
         await self.feed(text_update("/mine"))

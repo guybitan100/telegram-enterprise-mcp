@@ -1,0 +1,82 @@
+name: Soul Map bot
+
+# Runs the "מפת הנשמה" Telegram bot on a GitHub-hosted runner.
+# A job may run for at most 6 hours, so a new run starts every 5 hours and
+# replaces the previous one (one poller per token). Paid readings are kept
+# between runs in the Actions cache.
+#
+# Needs: secret SOULMAPISRAELBOT (bot token from @BotFather) and variable
+# SOUL_MAP_ADMIN_ID (your numeric Telegram user ID). Optional variable:
+# SOUL_MAP_BOT_USERNAME (enables the share button and checks the token).
+
+on:
+  schedule:
+    - cron: '0 */5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'bots/soul_map_bot/**'
+      - '.github/workflows/soul-map-bot.yml'
+
+concurrency:
+  group: soul-map-bot
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    defaults:
+      run:
+        working-directory: bots/soul_map_bot
+    env:
+      DATA_DIR: ${{ github.workspace }}/soul-map-data
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: bots/soul_map_bot/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Restore paid readings
+        uses: actions/cache/restore@v4
+        with:
+          path: soul-map-data
+          key: soul-map-db-${{ github.run_id }}
+          restore-keys: soul-map-db-
+
+      - name: Run bot
+        env:
+          BOT_TOKEN: ${{ secrets.SOULMAPISRAELBOT }}
+          ADMIN_ID: ${{ vars.SOUL_MAP_ADMIN_ID }}
+          BOT_USERNAME: ${{ vars.SOUL_MAP_BOT_USERNAME }}
+        run: |
+          if [ -z "$BOT_TOKEN" ]; then echo "::error::Secret SOULMAPISRAELBOT is missing"; exit 1; fi
+          if [ -z "$ADMIN_ID" ]; then echo "::error::Variable SOUL_MAP_ADMIN_ID is missing"; exit 1; fi
+          # Stop cleanly before the 6-hour job limit; exit code 124 means the timeout ended it.
+          timeout --signal=INT 345m python bot.py || [ $? -eq 124 ]
+
+      - name: Checkpoint database
+        if: always()
+        run: |
+          if [ -f "$DATA_DIR/soul_map.db" ]; then
+            python -c "import os, sqlite3; c = sqlite3.connect(os.environ['DATA_DIR'] + '/soul_map.db'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.close()"
+          fi
+
+      - name: Save paid readings
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: soul-map-data
+          key: soul-map-db-${{ github.run_id }}

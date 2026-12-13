@@ -39,13 +39,53 @@ LOG_LEVEL=INFO
 
 Keep one polling instance per token. Never commit `.env` or `data/`.
 
+## Run 24/7 on GitHub Actions
+
+`.github/workflows/soul-map-bot.yml` runs the bot on a GitHub runner without
+your computer. Set it up once in the repository settings:
+
+1. **Secrets and variables → Actions → Secrets**: `SOULMAPISRAELBOT` = the
+   bot token from @BotFather.
+2. **Secrets and variables → Actions → Variables**: `SOUL_MAP_ADMIN_ID` = your
+   numeric Telegram user ID. Optional: `SOUL_MAP_BOT_USERNAME` (without `@`)
+   for the share button.
+3. **Actions → Soul Map bot → Run workflow** to start it now.
+
+A job may run for at most 6 hours, so a scheduled run starts every 5 hours and
+replaces the running one; a push to the bot's files on `main` restarts it too.
+Expect a short gap during each handover, and stop any local copy first
+(two pollers on one token conflict). Invoices are signed, so a payment made
+across a restart is still accepted and delivered. The list of paid readings
+(`/mine`, `/stats`) is carried between runs in the Actions cache, which is
+best effort: the cache can be evicted. GitHub pauses scheduled workflows after
+60 days without repository activity, and its terms limit using Actions as a
+hosting service, so move to a server (below) for a long-term launch.
+
+## Run on a server (24/7)
+
+The bot uses long polling, so it needs no public URL. Any host that runs a
+Docker container works (for example Railway or Fly.io):
+
+```bash
+docker build -t soul-map-bot bots/soul_map_bot
+docker run -d --restart unless-stopped \
+  -e BOT_TOKEN=... -e ADMIN_ID=... -e BOT_USERNAME=SoulMapIsraelBot \
+  -v soul-map-data:/data soul-map-bot
+```
+
+On a hosting service, set `BOT_TOKEN` and `ADMIN_ID` as its secret
+variables, attach a volume at `/data` (paid orders live in
+`/data/soul_map.db`), and run a single instance: two pollers on one token
+conflict. Stop the local copy before starting the server one.
+
 ## Layout
 
 - `infra/soul_map.py`: the reading, a Python port of the skill's
   `reading.mjs`. Keep its tables and seeding identical to the skill.
 - `infra/presentation.py`: Telegram HTML for the preview and each section.
 - `infra/parsing.py`: validation of names, dates and the one-line format.
-- `infra/store.py`: SQLite orders with XTR checks, idempotent payments.
+- `infra/store.py`: HMAC-signed invoice payloads, XTR checks, and the SQLite
+  record of paid readings (one row per Telegram charge id).
 - `infra/bot.py`: aiogram handlers and the question flow.
 
 ## Tests

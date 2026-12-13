@@ -463,7 +463,11 @@ class ReadingTest(unittest.TestCase):
 
     def test_parsing(self):
         self.assertEqual(parse_birth_date("03/05/1990", FIXED_TODAY), date(1990, 5, 3))
-        self.assertIsNone(parse_birth_date("3.5.90", FIXED_TODAY))
+        self.assertEqual(parse_birth_date("3.5.90", FIXED_TODAY), date(1990, 5, 3))
+        self.assertEqual(parse_birth_date("1/1/76", FIXED_TODAY), date(1976, 1, 1))
+        self.assertEqual(parse_birth_date("1.1.05", FIXED_TODAY), date(2005, 1, 1))
+        self.assertEqual(parse_one_line("משה בן רחל 3.5.90", FIXED_TODAY).dob, date(1990, 5, 3))
+        self.assertIsNone(parse_birth_date("3.5.990", FIXED_TODAY))
         self.assertIsNone(parse_name("א" * 23, 22))
         line = parse_one_line("אבי בן דוד בן רחל 1-1-1990", FIXED_TODAY)
         self.assertEqual((line.name, line.mother, line.female), ("אבי בן דוד", "רחל", False))

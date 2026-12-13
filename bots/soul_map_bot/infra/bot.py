@@ -224,7 +224,7 @@ async def got_gender(query: CallbackQuery, state: FSMContext) -> None:
     await query.answer()
     await state.update_data(female=query.data == "g:f")
     await state.set_state(Ask.dob)
-    await query.message.answer("4/4 · מתי נולדת? כתבו תאריך לועזי, למשל <code>3.5.1990</code>")
+    await query.message.answer("4/4 · מתי נולדת? כתבו תאריך לועזי, למשל <code>3.5.1990</code> או <code>3.5.90</code>")
 
 
 @dp.message(Ask.gender)
@@ -236,7 +236,7 @@ async def gender_reminder(message: Message) -> None:
 async def got_dob(message: Message, state: FSMContext) -> None:
     dob = parse_birth_date(message.text, today())
     if not dob:
-        await message.answer("לא הצלחתי לקרוא את התאריך. כתבו יום.חודש.שנה, למשל <code>3.5.1990</code>")
+        await message.answer("לא הצלחתי לקרוא את התאריך. כתבו יום.חודש.שנה, למשל <code>3.5.1990</code> או <code>3.5.90</code>")
         return
     data = await state.get_data()
     await show_teaser(message, state, Details(data["name"], data["mother"], data["female"], dob))

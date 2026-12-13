@@ -10,11 +10,11 @@ from .soul_map import clean_name
 
 NAME_MAX = 22  # same limits as the game page
 MOTHER_MAX = 14
-_DATE = re.compile(r"^\s*(\d{1,2})\s*[./\-]\s*(\d{1,2})\s*[./\-]\s*(\d{4})\s*$")
+_DATE = re.compile(r"^\s*(\d{1,2})\s*[./\-]\s*(\d{1,2})\s*[./\-]\s*(\d{4}|\d{2})\s*$")
 _NAME = re.compile(r"^[A-Za-zא-ת][A-Za-zא-ת'\"׳״\- ]*$")
 # "משה בן רחל 3.5.1990" — the format TikTok comments use.
 _ONE_LINE = re.compile(
-    r"^\s*(?P<name>.+)\s+(?P<rel>בן|בת)\s+(?P<mother>.+?)\s+(?P<dob>\d{1,2}\s*[./\-]\s*\d{1,2}\s*[./\-]\s*\d{4})\s*$"
+    r"^\s*(?P<name>.+)\s+(?P<rel>בן|בת)\s+(?P<mother>.+?)\s+(?P<dob>\d{1,2}\s*[./\-]\s*\d{1,2}\s*[./\-]\s*(?:\d{4}|\d{2}))\s*$"
 )
 
 
@@ -30,6 +30,9 @@ def parse_birth_date(text: str | None, today: date) -> date | None:
     if not match:
         return None
     day, month, year = (int(g) for g in match.groups())
+    if len(match.group(3)) == 2:
+        # Short year: 76 → 1976, 05 → 2005 (anything not after this year is 20xx).
+        year += 2000 if year <= today.year % 100 else 1900
     try:
         value = date(year, month, day)
     except ValueError:

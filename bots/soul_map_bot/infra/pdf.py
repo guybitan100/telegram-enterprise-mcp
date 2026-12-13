@@ -36,7 +36,7 @@ b { color: #f5c556; }
 .cards { text-align: center; margin-top: 1mm; }
 .card { display: inline-block; vertical-align: top; width: 17%; margin: 0 2.5mm; text-align: center; }
 .card .pos { color: #ff7aa2; font-weight: 700; }
-.card img { width: 100%; border-radius: 3mm; }
+.card img { width: 75%; border-radius: 3mm; }
 .card p { margin: 1mm 0 0; font-size: 9.5pt; }
 .calc { direction: ltr; unicode-bidi: bidi-override; text-align: right; color: #bdb3e0; font-size: 9pt; }
 .balls { display: inline-flex; gap: 2.5mm; margin: 0 0 0 4mm; vertical-align: middle; }

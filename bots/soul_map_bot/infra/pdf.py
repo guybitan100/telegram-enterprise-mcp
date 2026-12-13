@@ -1,0 +1,98 @@
+"""PDF version of a soul-map reading: one A4 page in the game's night-sky style."""
+
+from __future__ import annotations
+
+from html import escape
+from pathlib import Path
+
+from .soul_map import FOOTER, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gendered
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+
+CSS = """
+@font-face { font-family: 'Suez One'; src: url('fonts/SuezOne-Regular.ttf'); }
+@font-face { font-family: 'Assistant'; src: url('fonts/Assistant-Variable.ttf'); }
+@page { size: A4; margin: 0; background: #100c2e; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 12mm 14mm 8mm; direction: rtl; color: #f6f1ff;
+       font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 10.5pt; line-height: 1.45; }
+h1 { font-family: 'Suez One', serif; color: #f5c556; text-align: center; font-size: 26pt;
+     margin: 0 0 3mm; font-weight: normal; }
+.capsule { margin: 0 auto 2mm; width: fit-content; border: 1.5px solid #f5c556; border-radius: 999px;
+           background: #1c1747; padding: 2mm 8mm; text-align: center;
+           font-family: 'Suez One', serif; font-size: 17pt; color: #f5c556; }
+.capsule span { color: #f6f1ff; font-size: 13pt; }
+.meta { text-align: center; color: #bdb3e0; margin-bottom: 4mm; }
+.sec { background: #1c1747; border: 1px solid #3a3175; border-radius: 4mm; padding: 3mm 5mm;
+       margin-bottom: 3mm; page-break-inside: avoid; }
+h2 { font-family: 'Suez One', serif; font-weight: normal; color: #f5c556; font-size: 13pt; margin: 0 0 1mm; }
+b { color: #f5c556; }
+.row { display: flex; gap: 4mm; }
+.row .sec { flex: 1; }
+.cards { display: flex; gap: 5mm; justify-content: center; margin-top: 2mm; }
+.card { width: 24%; text-align: center; }
+.card .pos { color: #ff7aa2; font-weight: 700; }
+.card img { width: 100%; border-radius: 3mm; }
+.card p { margin: 1mm 0 0; font-size: 9.5pt; }
+.calc { direction: ltr; text-align: right; color: #bdb3e0; font-size: 9pt; }
+.foot { text-align: center; color: #bdb3e0; margin-top: 2mm; font-size: 9.5pt; }
+"""
+
+
+def _html(r: Reading) -> str:
+    name, symbol, element, traits, _ = r.sign
+    born = gendered("[נולד|נולדה]", r.female)
+    birthday = (f"עוד {r.days_to_birthday} ימים ליום ההולדת"
+                if r.days_to_birthday else "מזל טוב! היום יום ההולדת")
+    mazal_heb = (f"<br>במזלות העבריים: חודש {escape(r.hebrew_month)} — מזל {r.hebrew_mazal}"
+                 if r.hebrew_mazal else "")
+    if r.parasha:
+        parasha = f"<b>{escape(r.parasha.name)}</b> — {escape(r.parasha.theme)}"
+        if r.parasha.holiday:
+            parasha += f"<br><small>(שבת הלידה חלה ב{escape(r.parasha.holiday)})</small>"
+    else:
+        parasha = "לא נמצאה פרשה"
+    kabbalah = ""
+    if r.has_kabbalah:
+        full = (f"<br>גימטריה של {escape(r.name)} = <b>{r.full_gematria}</b>"
+                if r.first_name != r.name else "")
+        kabbalah = (f'<div class="sec"><h2>קבלה ומספרים</h2>'
+                    f"גימטריה של {escape(r.first_name)} = <b>{r.first_gematria}</b>{full}<br>"
+                    f"מספר השם <b>{r.name_number}</b>: {r.name_meaning}</div>")
+    cards = "".join(
+        f'<div class="card"><div class="pos">{c.position}</div>'
+        f'<img src="tarot/{c.index:02d}.png"><p><b>{c.name}</b><br>{c.meaning}</p></div>'
+        for c in r.cards
+    )
+    return f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<style>{CSS}</style></head><body>
+<h1>✦ מפת הנשמה ✦</h1>
+<div class="capsule">{escape(r.name)} <span>{escape(r.son_of)}</span></div>
+<div class="meta">גיל {r.age} · {birthday}<br>{born} ב{escape(r.hebrew_date)} · {r.dob.day}.{r.dob.month}.{r.dob.year}</div>
+<div class="sec"><h2>{symbol} המזל והתחזית</h2>
+מזל <b>{name}</b> — יסוד ה{element} · {traits}{mazal_heb}<br>{r.opening}<br>
+<b>באהבה:</b> {r.love}<br><b>בעבודה:</b> {r.work}<br><b>באנרגיה:</b> {r.energy}<br>
+יום המזל השבוע: יום {r.lucky_day}</div>
+<div class="row">
+<div class="sec"><h2>פרשת הלידה</h2>{parasha}</div>
+{kabbalah}
+</div>
+<div class="sec"><h2>נומרולוגיה</h2>
+נתיב החיים <b>{r.life_path}</b>: {r.life_path_meaning}<div class="calc">{r.life_path_calc}</div>
+יום הלידה <b>{r.birthday_number}</b>: {r.birthday_meaning}<br>
+שנה אישית <b>{r.personal_year}</b>: {PERSONAL_YEAR[r.personal_year]} ·
+חודש אישי <b>{r.personal_month}</b>: {PERSONAL_MONTH[r.personal_month]}</div>
+<div class="sec"><h2>פתיחה בקלפים</h2><div class="cards">{cards}</div></div>
+<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>
+</body></html>"""
+
+
+def render_pdf(r: Reading) -> bytes:
+    # Imported here so the bot still runs (without PDFs) where Pango is missing.
+    from weasyprint import HTML
+
+    return HTML(string=_html(r), base_url=str(ASSETS)).write_pdf()
+
+
+def pdf_filename(r: Reading) -> str:
+    return f"מפת הנשמה - {r.name}.pdf"

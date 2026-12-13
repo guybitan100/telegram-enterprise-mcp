@@ -18,6 +18,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
+    BufferedInputFile,
     CallbackQuery,
     FSInputFile,
     InputMediaPhoto,
@@ -40,6 +41,7 @@ from .config import (
     TIME_ZONE,
 )
 from .parsing import MOTHER_MAX, NAME_MAX, Details, parse_birth_date, parse_name, parse_one_line
+from .pdf import pdf_filename, render_pdf
 from .presentation import closing, full_reading, tarot_section, teaser
 from .soul_map import make_reading
 from .store import Store, details_of
@@ -282,7 +284,23 @@ async def deliver(chat_id: int, details: Details) -> None:
     else:
         log.warning("Tarot images missing in %s; sending text only", TAROT_DIR)
         await bot.send_message(chat_id, caption)
+    await send_pdf(chat_id, reading)
     await bot.send_message(chat_id, closing(), reply_markup=end_keyboard())
+
+
+async def send_pdf(chat_id: int, reading) -> None:
+    """Attach the whole map as a one-page PDF. A PDF failure never blocks the reading."""
+    try:
+        await bot.send_chat_action(chat_id, ChatAction.UPLOAD_DOCUMENT)
+        data = await asyncio.to_thread(render_pdf, reading)
+    except Exception:
+        log.exception("Could not render the reading PDF")
+        return
+    await bot.send_document(
+        chat_id,
+        BufferedInputFile(data, filename=pdf_filename(reading)),
+        caption="📄 מפת הנשמה המלאה בקובץ PDF, לשמירה ולשיתוף",
+    )
 
 
 async def reveal(chat_id: int, action: ChatAction = ChatAction.TYPING) -> None:

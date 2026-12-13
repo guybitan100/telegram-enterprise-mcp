@@ -17,7 +17,7 @@ the full content. Entertainment only; never presented as a real prediction.
    reading). After payment the bot reveals the reading section by section:
    identity card, sign and daily forecast, birth parasha (Israel schedule),
    gematria and name number, numerology, and three tarot cards sent as an
-   album of card images.
+   album of card images, then the whole map as a one-page PDF.
 4. `/mine` lists the user's paid maps; reopening one shows that day's forecast.
 
 The configured `ADMIN_ID` unlocks readings for free (handy for recording
@@ -26,7 +26,8 @@ TikTok videos) and can use `/stats` for paid counts and total Stars.
 
 ## Run
 
-Install Python 3.11+, then run `bash setup.sh`. It creates `.venv`, installs
+Install Python 3.11+ and Pango for the PDF (`brew install pango` on a Mac),
+then run `bash setup.sh`. Without Pango the bot still runs and skips the PDF. It creates `.venv`, installs
 the requirements, and asks for the token and your numeric Telegram user ID
 without writing them to shell history. Optional `.env` settings:
 
@@ -85,6 +86,8 @@ conflict. Stop the local copy before starting the server one.
 - `infra/soul_map.py`: the reading, a Python port of the skill's
   `reading.mjs`. Keep its tables and seeding identical to the skill.
 - `infra/presentation.py`: Telegram HTML for the preview and each section.
+- `infra/pdf.py`: the one-page PDF (WeasyPrint), with the bundled Suez One
+  and Assistant fonts in `assets/fonts/` (SIL Open Font License).
 - `infra/parsing.py`: validation of names, dates and the one-line format.
 - `infra/store.py`: HMAC-signed invoice payloads, XTR checks, and the SQLite
   record of paid readings (one row per Telegram charge id).

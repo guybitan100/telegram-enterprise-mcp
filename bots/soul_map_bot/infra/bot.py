@@ -47,7 +47,7 @@ log = logging.getLogger("soul-map")
 
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher(storage=MemoryStorage())
-store = Store(DATA_DIR / "soul_map.db")
+store = Store(DATA_DIR / "soul_map.db", BOT_TOKEN)
 SECTION_DELAY = 1.2  # seconds between revealed sections
 
 
@@ -221,13 +221,12 @@ async def pay(query: CallbackQuery, state: FSMContext) -> None:
     if is_admin(query.from_user.id):
         await deliver(query.message.chat.id, details)
         return
-    order = await store.pending_order(query.from_user.id, details, PRICE_STARS)
     await query.message.answer_invoice(
         title=f"מפת הנשמה · {details.name}",
         description="תחזית אישית, פרשת הלידה, גימטריה, נומרולוגיה ו־3 קלפי טארוט. לשם הנאה והשראה בלבד.",
-        payload=order["id"],
+        payload=store.invoice_payload(query.from_user.id, details, PRICE_STARS),
         currency="XTR",
-        prices=[LabeledPrice(label="מפת הנשמה", amount=order["amount"])],
+        prices=[LabeledPrice(label="מפת הנשמה", amount=PRICE_STARS)],
         provider_token="",
     )
 
@@ -241,10 +240,10 @@ async def checkout(query: PreCheckoutQuery) -> None:
 @dp.message(F.successful_payment)
 async def payment(message: Message, state: FSMContext) -> None:
     paid = message.successful_payment
-    status, row = await store.record_payment(paid, message.from_user.id)
-    if status == "accepted" and row:
+    status, details = await store.record_payment(paid, message.from_user.id, PRICE_STARS)
+    if status == "accepted" and details:
         try:
-            await deliver(message.chat.id, details_of(row))
+            await deliver(message.chat.id, details)
             await state.clear()
         except Exception:
             log.exception("Could not deliver a paid reading")
@@ -255,7 +254,7 @@ async def payment(message: Message, state: FSMContext) -> None:
                 log.exception("Could not refund an undelivered reading")
                 await message.answer(f"משהו השתבש. פנו לתמיכה: @{SUPPORT_HANDLE}")
         return
-    if status in {"replay", "duplicate"}:
+    if status == "replay":
         await message.answer("התשלום הזה כבר עובד. המפה נמצאת ב/mine")
         return
     log.warning("Rejected successful payment for user %s", message.from_user.id)
@@ -285,7 +284,7 @@ async def mine_button(query: CallbackQuery) -> None:
 
 
 async def send_mine(message: Message, user_id: int) -> None:
-    rows = store.paid_orders(user_id)
+    rows = store.paid_readings(user_id)
     if not rows:
         await message.answer("עדיין אין מפות. נתחיל?", reply_markup=start_keyboard())
         return
@@ -298,8 +297,9 @@ async def send_mine(message: Message, user_id: int) -> None:
 
 @dp.callback_query(F.data.startswith("o:"))
 async def open_paid(query: CallbackQuery) -> None:
-    row = store.get(query.data[2:])
-    if not row or row["uid"] != query.from_user.id or not row["paid"]:
+    reading_id = query.data[2:]
+    row = store.get(int(reading_id)) if reading_id.isdigit() else None
+    if not row or row["uid"] != query.from_user.id:
         await query.answer("המפה לא נמצאה.", show_alert=True)
         return
     await query.answer()

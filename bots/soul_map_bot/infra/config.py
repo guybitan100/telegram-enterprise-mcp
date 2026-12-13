@@ -5,9 +5,10 @@ from dotenv import load_dotenv
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_DIR = ROOT / "data"
-DATA_DIR.mkdir(exist_ok=True)
 load_dotenv(ROOT / ".env")
+# On a server, point DATA_DIR at a persistent volume so paid orders survive restarts.
+DATA_DIR = Path(os.getenv("DATA_DIR") or ROOT / "data")
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def env_int(name: str, default: int, minimum: int, maximum: int) -> int:

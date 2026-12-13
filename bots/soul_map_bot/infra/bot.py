@@ -37,6 +37,7 @@ from .config import (
     DATA_DIR,
     ROOT,
     LOG_LEVEL,
+    FREE_MODE,
     PRICE_STARS,
     SUPPORT_HANDLE,
     TIME_ZONE,
@@ -107,7 +108,7 @@ SAMPLE_CAPTION = (
     "👀 <b>ככה נראית מפת מזל אמיתית</b> (דוגמה של דנה בת מיכל)\n\n"
     "מזל ותחזית יומית, ספירת המזל, פרשת הלידה, גימטריה, נומרולוגיה, "
     "מספרי מזל ללוטו ו־3 קלפי טארוט, וגם קובץ PDF לשמירה.\n\n"
-    f"✨ המפה שלך: רק {PRICE_STARS} ⭐"
+    + ("🎁 כרגע המפה בחינם לכולם!" if FREE_MODE else f"✨ המפה שלך: רק {PRICE_STARS} ⭐")
 )
 
 
@@ -116,6 +117,8 @@ def sample_keyboard() -> InlineKeyboardMarkup:
 
 
 def unlock_keyboard(user_id: int) -> InlineKeyboardMarkup:
+    if FREE_MODE:
+        return keyboard([("🎁 פתיחת המפה המלאה · חינם", "pay")], [("✏️ לתקן פרטים", "go")])
     label = "🔓 פתיחת המפה (מנהל: חינם)" if is_admin(user_id) else f"⭐ פתיחת המפה המלאה · {PRICE_STARS} כוכבים"
     return keyboard([(label, "pay")], [("🎟 יש לי קוד קופון", "coupon")], [("✏️ לתקן פרטים", "go")])
 
@@ -134,8 +137,8 @@ WELCOME = (
     "✦ <b>ברוכים הבאים למפת המזל</b> ✦\n\n"
     "ארבע שאלות קצרות, ומקבלים מפה אישית: מזל ותחזית, פרשת הלידה, "
     "גימטריה, נומרולוגיה ושלושה קלפי טארוט.\n\n"
-    f"כל תחזית עולה {PRICE_STARS} ⭐ כוכבי טלגרם.\n"
-    "אפשר גם לכתוב הכול בשורה אחת, למשל:\n"
+    + ("🎁 כרגע המפה בחינם לכולם!\n" if FREE_MODE else f"כל תחזית עולה {PRICE_STARS} ⭐ כוכבי טלגרם.\n")
+    + "אפשר גם לכתוב הכול בשורה אחת, למשל:\n"
     "<code>משה בן רחל 3.5.1990</code>\n\n"
     "<i>לשם הנאה והשראה בלבד</i>"
 )
@@ -175,7 +178,7 @@ async def sample_pdf(query: CallbackQuery) -> None:
     await bot.send_document(
         query.message.chat.id,
         BufferedInputFile(data, filename="דוגמה - מפת המזל.pdf"),
-        caption=f"📄 דוגמה מלאה. המפה שלך: {PRICE_STARS} ⭐",
+        caption="📄 דוגמה מלאה. " + ("המפה שלך בחינם 🎁" if FREE_MODE else f"המפה שלך: {PRICE_STARS} ⭐"),
         reply_markup=keyboard([("✨ אני רוצה מפה משלי", "go")]),
     )
 
@@ -278,14 +281,15 @@ async def pay(query: CallbackQuery, state: FSMContext) -> None:
         await query.answer("הפרטים פגו. נתחיל מחדש.", show_alert=True)
         await ask_name(query.message, state)
         return
+    details = Details(data["name"], data["mother"], data["female"], date.fromisoformat(data["dob"]))
+    if FREE_MODE or is_admin(query.from_user.id):
+        await query.answer()
+        await deliver(query.message.chat.id, details)
+        return
     if getattr(query.message.chat, "type", "private") != "private":
         await query.answer("התשלום זמין רק בצ'אט פרטי עם הבוט.", show_alert=True)
         return
-    details = Details(data["name"], data["mother"], data["female"], date.fromisoformat(data["dob"]))
     await query.answer()
-    if is_admin(query.from_user.id):
-        await deliver(query.message.chat.id, details)
-        return
     await query.message.answer_invoice(
         title=f"מפת המזל · {details.name}",
         description="תחזית אישית, פרשת הלידה, גימטריה, נומרולוגיה ו־3 קלפי טארוט. לשם הנאה והשראה בלבד.",

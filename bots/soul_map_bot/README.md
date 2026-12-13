@@ -44,6 +44,7 @@ without writing them to shell history. Optional `.env` settings:
 BOT_USERNAME=SoulMapBot     # checked at startup, used for the share button
 SUPPORT_HANDLE=guybit5
 PRICE_STARS=2
+FREE_MODE=false   # true = everyone gets the full map for free, no payment
 TIME_ZONE=Asia/Jerusalem    # decides when "today's" forecast changes
 LOG_LEVEL=INFO
 ```
@@ -124,3 +125,7 @@ No `.env`, network or real payments are used.
 Test a purchase with a small price in Telegram's test environment. Questions
 are kept in memory, so a restart asks users to start again; paid orders are in
 SQLite and survive restarts.
+
+## Free mode
+
+With `FREE_MODE=true` the bot skips payment and coupons and sends every user the full map. On GitHub Actions it is on by default; to turn payment back on, add the repository variable `SOUL_MAP_FREE` = `false` (Settings → Secrets and variables → Actions → Variables) and restart the workflow.

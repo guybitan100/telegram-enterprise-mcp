@@ -38,7 +38,14 @@ from aiogram.types import (  # noqa: E402
 )
 
 from infra import bot as app  # noqa: E402
-from infra.parsing import parse_birth_date, parse_name, parse_one_line  # noqa: E402
+from infra.parsing import (  # noqa: E402
+    NAME_MAX,
+    date_error,
+    name_error,
+    parse_birth_date,
+    parse_name,
+    parse_one_line,
+)
 from infra.soul_map import gematria, life_path, make_reading, sign_of  # noqa: E402
 from infra.store import Store  # noqa: E402
 
@@ -188,16 +195,16 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
     async def test_invalid_answers_are_asked_again(self):
         await self.feed(callback_update("go"))
         await self.feed(text_update("1234"))
-        self.assertIn("אותיות בלבד", self.texts()[-1])
+        self.assertIn("⚠️", self.texts()[-1])
         await self.feed(text_update("דנה"))
         await self.feed(text_update("לאה"))
         await self.feed(text_update("סתם טקסט"))
         self.assertIn("בכפתורים", self.texts()[-1])
         await self.feed(callback_update("g:f"))
         await self.feed(text_update("31.2.1990"))
-        self.assertIn("לא הצלחתי לקרוא", self.texts()[-1])
+        self.assertIn("⚠️", self.texts()[-1])
         await self.feed(text_update("1.1.2099"))
-        self.assertIn("לא הצלחתי לקרוא", self.texts()[-1])
+        self.assertIn("⚠️", self.texts()[-1])
         await self.feed(text_update("1.1.1995"))
         self.assertIn("בת לאה", self.texts()[-1])
 
@@ -468,6 +475,11 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(parse_birth_date("1.1.05", FIXED_TODAY), date(2005, 1, 1))
         self.assertEqual(parse_one_line("משה בן רחל 3.5.90", FIXED_TODAY).dob, date(1990, 5, 3))
         self.assertIsNone(parse_birth_date("3.5.990", FIXED_TODAY))
+        self.assertIn("אין 31 ימים בחודש 2", date_error("31.2.1990", FIXED_TODAY))
+        self.assertIn("אין חודש 13", date_error("3.13.1990", FIXED_TODAY))
+        self.assertIn("עוד לא הגיע", date_error("3.5.2030", FIXED_TODAY))
+        self.assertIn("מכיל ספרות", name_error("דנה3", NAME_MAX))
+        self.assertIn("ארוך מדי", name_error("א" * 30, NAME_MAX))
         self.assertIsNone(parse_name("א" * 23, 22))
         line = parse_one_line("אבי בן דוד בן רחל 1-1-1990", FIXED_TODAY)
         self.assertEqual((line.name, line.mother, line.female), ("אבי בן דוד", "רחל", False))

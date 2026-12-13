@@ -5,6 +5,7 @@ from __future__ import annotations
 from html import escape
 from pathlib import Path
 
+from .presentation import lotto_factor
 from .soul_map import FOOTER, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gendered
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -15,7 +16,7 @@ CSS = """
 @page { size: A4; margin: 0; background: #100c2e; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 9mm 14mm 4mm; direction: rtl; color: #f6f1ff;
-       font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 10.5pt; line-height: 1.45; }
+       font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 10.5pt; line-height: 1.35; }
 h1 { font-family: 'Suez One', serif; color: #f5c556; text-align: center; font-size: 24pt;
      margin: 0 0 2mm; font-weight: normal; }
 .capsule { margin: 0 auto 2mm; width: fit-content; border: 1.5px solid #f5c556; border-radius: 999px;
@@ -30,7 +31,7 @@ b { color: #f5c556; }
 .row { display: flex; gap: 4mm; }
 .row .sec { flex: 1; }
 .cards { text-align: center; margin-top: 1mm; }
-.card { display: inline-block; vertical-align: top; width: 18%; margin: 0 2.5mm; text-align: center; }
+.card { display: inline-block; vertical-align: top; width: 17%; margin: 0 2.5mm; text-align: center; }
 .card .pos { color: #ff7aa2; font-weight: 700; }
 .card img { width: 100%; border-radius: 3mm; }
 .card p { margin: 1mm 0 0; font-size: 9.5pt; }
@@ -38,6 +39,7 @@ b { color: #f5c556; }
 .balls { display: inline-flex; gap: 2.5mm; margin: 0 0 0 4mm; vertical-align: middle; }
 .ball { width: 9mm; height: 9mm; border-radius: 50%; background: #f5c556; color: #100c2e;
         font-weight: 700; font-size: 12pt; text-align: center; line-height: 9mm; }
+.ball.key { box-shadow: 0 0 0 1.2mm #7fd8ff; }
 .ball.strong { background: #ff7aa2; margin-right: 4mm; }
 .lotto small { color: #bdb3e0; }
 .foot { text-align: center; color: #bdb3e0; margin-top: 1mm; font-size: 9.5pt; }
@@ -64,7 +66,9 @@ def _html(r: Reading) -> str:
         kabbalah = (f'<div class="sec"><h2>קבלה ומספרים</h2>'
                     f"גימטריה של {escape(r.first_name)} = <b>{r.first_gematria}</b>{full}<br>"
                     f"מספר השם <b>{r.name_number}</b>: {r.name_meaning}</div>")
-    balls = "".join(f'<span class="ball">{n}</span>' for n in r.lotto)
+    balls = "".join(
+        f'<span class="ball{" key" if n == r.lotto_key else ""}">{n}</span>' for n in r.lotto
+    )
     cards = "".join(
         f'<div class="card"><div class="pos">{c.position}</div>'
         f'<img src="tarot/{c.index:02d}.png"><p><b>{c.name}</b><br>{c.meaning}</p></div>'
@@ -91,7 +95,7 @@ def _html(r: Reading) -> str:
 חודש אישי <b>{r.personal_month}</b>: {PERSONAL_MONTH[r.personal_month]}</div>
 <div class="sec lotto"><h2>מספרי המזל ללוטו</h2>
 <div class="balls">{balls}<span class="ball strong">{r.lotto_strong}</span></div>
-<small>6 מ־1 עד 37 ומספר חזק מ־1 עד 7 · מתחלפים כל יום · אין בהם הבטחה לזכייה</small></div>
+<small>המספר הקבלי (מסומן): {lotto_factor(r)} → <b>{r.lotto_key}</b> · אין הבטחה לזכייה</small></div>
 <div class="sec"><h2>פתיחה בקלפים</h2><div class="cards">{cards}</div>
 <div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div></div>
 </body></html>"""

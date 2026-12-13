@@ -87,12 +87,21 @@ def numerology_section(r: Reading) -> str:
     ])
 
 
+def lotto_factor(r: Reading) -> str:
+    """e.g. 'מזל שור 506 + משה 345 + רחל 238 = 1089'."""
+    mazal, name, mother = r.lotto_parts
+    return (f"מזל {r.lotto_mazal} {mazal} + {escape(r.name)} {name} + "
+            f"{escape(r.mother)} {mother} = {r.lotto_gematria}")
+
+
 def lotto_section(r: Reading) -> str:
-    numbers = " · ".join(f"<b>{n}</b>" for n in r.lotto)
+    numbers = " · ".join(f"<b>⟪{n}⟫</b>" if n == r.lotto_key else f"<b>{n}</b>" for n in r.lotto)
     return (
         "🎱 <b>מספרי המזל שלך ללוטו</b>\n"
         f"{numbers}\n"
         f"מספר חזק: <b>{r.lotto_strong}</b>\n"
+        f"✡ המספר הקבלי: {lotto_factor(r)} → <b>{r.lotto_key}</b>, "
+        "והוא גם הפקטור של ההגרלה\n"
         "<i>6 מספרים מ־1 עד 37 ומספר חזק מ־1 עד 7, לפי טופס הלוטו של מפעל הפיס. "
         "המספרים מתחלפים כל יום. אין בהם הבטחה לזכייה.</i>"
     )

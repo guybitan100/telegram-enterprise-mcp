@@ -337,6 +337,10 @@ class Reading:
     cards: list[TarotCard] = field(default_factory=list)
     lotto: list[int] = field(default_factory=list)
     lotto_strong: int = 0
+    lotto_mazal: str = ""
+    lotto_gematria: int = 0
+    lotto_parts: tuple = ()
+    lotto_key: int = 0
 
     @property
     def has_kabbalah(self) -> bool:
@@ -386,13 +390,20 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
     personal_year = reduce_number(reduce_number(d) + reduce_number(m) + reduce_number(today.year))
     personal_month = reduce_number(personal_year + today.month)
     has_hebrew = bool(_HEB_LETTER.search(name))
-    # Lucky Lotto numbers use their own stream, so the game's reading stays identical.
-    lotto_rand = _mulberry32(_js_hash(seed + "lotto"))
-    balls = list(range(1, LOTTO_MAX + 1))
-    lotto = []
-    for _ in range(LOTTO_PICKS):
+    # Lucky Lotto numbers. The kabbalistic factor is the gematria of the Hebrew
+    # mazal plus the person's name plus the mother's name. Folded into 1–37 it
+    # is always one of the six, and it also seeds the random draw of the rest.
+    # A separate stream keeps the game's reading identical.
+    lotto_mazal = mazal or sign[0]
+    lotto_parts = (gematria(lotto_mazal), full_gem, gematria(mother))
+    lotto_gematria = sum(lotto_parts)
+    lotto_key = (lotto_gematria - 1) % LOTTO_MAX + 1
+    lotto_rand = _mulberry32(_js_hash(f"{seed}lotto{lotto_gematria}"))
+    balls = [n for n in range(1, LOTTO_MAX + 1) if n != lotto_key]
+    lotto = [lotto_key]
+    for _ in range(LOTTO_PICKS - 1):
         lotto.append(balls.pop(int(lotto_rand() * len(balls))))
-    lotto_strong = int(lotto_rand() * LOTTO_STRONG_MAX) + 1
+    lotto_strong = (lotto_gematria + int(lotto_rand() * LOTTO_STRONG_MAX)) % LOTTO_STRONG_MAX + 1
 
     return Reading(
         name=name, mother=mother, female=female, dob=dob, today=today,
@@ -411,4 +422,8 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
         ],
         lotto=sorted(lotto),
         lotto_strong=lotto_strong,
+        lotto_mazal=lotto_mazal,
+        lotto_gematria=lotto_gematria,
+        lotto_parts=lotto_parts,
+        lotto_key=lotto_key,
     )

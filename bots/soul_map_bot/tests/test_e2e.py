@@ -374,9 +374,20 @@ class ReadingTest(unittest.TestCase):
             self.assertEqual(r.lotto, sorted(r.lotto))
             self.assertTrue(all(1 <= n <= 37 for n in r.lotto))
             self.assertTrue(1 <= r.lotto_strong <= 7)
+            self.assertIn(r.lotto_key, r.lotto)
         a = make_reading("דנה", "לאה", date(1995, 1, 1), True, FIXED_TODAY)
         b = make_reading("דנה", "לאה", date(1995, 1, 1), True, FIXED_TODAY)
         self.assertEqual((a.lotto, a.lotto_strong), (b.lotto, b.lotto_strong))
+
+    def test_lotto_uses_the_mazal_kabbalistic_number(self):
+        # Iyar → mazal שור (506) + משה (345) + רחל (238) = 1089, folded into 1–37 = 16.
+        r = make_reading("משה", "רחל", date(1990, 5, 3), False, FIXED_TODAY)
+        self.assertEqual(r.lotto_parts, (506, 345, 238))
+        self.assertEqual((r.lotto_mazal, r.lotto_gematria, r.lotto_key), ("שור", 1089, 16))
+        self.assertIn(16, r.lotto)
+        # A different mother changes the factor and the draw.
+        other = make_reading("משה", "לאה", date(1990, 5, 3), False, FIXED_TODAY)
+        self.assertNotEqual(other.lotto, r.lotto)
 
     def test_numbers(self):
         self.assertEqual(gematria("משה"), 345)

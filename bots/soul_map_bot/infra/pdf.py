@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 
 from .presentation import lotto_factor
-from .soul_map import FOOTER, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gendered
+from .soul_map import FOOTER, gematria, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gendered
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
@@ -27,9 +27,9 @@ h1 { font-family: 'Suez One', serif; color: #f5c556; font-size: 24pt; margin: 0 
 .meta { color: #f6f1ff; font-weight: 700; font-size: 14pt; margin-bottom: 3.5mm; line-height: 1.4; }
 .meta span { color: #f5c556; }
 .box { background: #241a52; border: 1.5px solid #c9a24a; border-top-color: #ffe08a; border-radius: 4mm;
-       box-shadow: 0 1mm 0 #140e33; padding: 2.5mm 6mm 3mm; margin-bottom: 3mm; page-break-inside: avoid; }
+       box-shadow: 0 1mm 0 #140e33; padding: 2mm 6mm 2.5mm; margin-bottom: 2.5mm; page-break-inside: avoid; }
 h2 { font-family: 'Suez One', serif; font-weight: normal; color: #f5c556; font-size: 16pt;
-     margin: 0 0 1.5mm; }
+     margin: 0 0 1mm; }
 .hero { position: relative; background: #33246e; border-width: 2px; padding: 3mm 6mm 3.5mm; }
 .hero .lbl { color: #d8cdf5; font-size: 12pt; }
 .hero .sign { font-family: 'Suez One', serif; color: #f5c556; font-size: 40pt; line-height: 1.1;
@@ -48,7 +48,7 @@ b { color: #f5c556; }
 .cards { margin-top: 1mm; }
 .card { display: inline-block; vertical-align: top; width: 30%; margin: 0 1.5mm; }
 .card .pos { color: #ff9ab8; font-weight: 700; }
-.card img { width: 62%; border-radius: 3mm; }
+.card img { width: 54%; border-radius: 3mm; }
 .card p { margin: 1mm 0 0; font-size: 11.5pt; line-height: 1.3; }
 .calc { direction: ltr; unicode-bidi: bidi-override; color: #d8cdf5; font-size: 11pt; }
 .balls { display: inline-flex; gap: 3mm; margin: 1mm 0 2mm; }
@@ -80,9 +80,11 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
     if r.parasha:
         parasha = f"<b>{escape(r.parasha.name)}</b><br>{escape(r.parasha.theme)}"
         if r.parasha.holiday:
-            parasha += f"<br><small>(שבת הלידה חלה ב{escape(r.parasha.holiday)})</small>"
+            parasha += (f"<br><small>(שבת הלידה חלה ב{escape(r.parasha.holiday)}, "
+                        "ולכן זו הפרשה של השבת שאחריה)</small>")
     else:
         parasha = "לא נמצאה פרשה"
+    letter = f" · אות המזל בספר יצירה: <b>{r.sign_letter}</b>" if r.sign_letter else ""
     kabbalah = ""
     if r.has_kabbalah:
         full = (f"<br>גימטריה של {escape(r.name)} = <b>{r.full_gematria}</b>"
@@ -95,7 +97,7 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
     )
     cards = "".join(
         f'<div class="card"><div class="pos">{c.position}</div>'
-        f'<img src="tarot/{c.index:02d}.png"><p><b>{c.name}</b><br>{c.meaning}</p></div>'
+        f'<img src="tarot/{c.index:02d}.png"><p><b>{c.name}</b> ({c.numeral})<br>{c.meaning}</p></div>'
         for c in r.cards
     )
     return f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
@@ -113,7 +115,8 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
 {_box("אהבה וזוגיות", r.love)}
 {_box("עבודה וקריירה", r.work)}
 {_box("אנרגיה", r.energy)}
-{_box("ספירת המזל", f"<b>{r.sefira_name}</b>: {r.sefira_meaning}")}
+{_box("ספירת המזל", f"<b>{r.sefira_name}</b> (ספירה {r.sefira_number}): {r.sefira_meaning}"
+                     f"<br><small>מזל {r.sefira_mazal}, גימטריה {gematria(r.sefira_mazal)}{letter}</small>")}
 <div class="box tip"><h2>יום המזל השבוע</h2>יום <b>{r.lucky_day}</b></div>
 </div>
 
@@ -127,9 +130,12 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
       f"חודש אישי <b>{r.personal_month}</b>: {PERSONAL_MONTH[r.personal_month]}")}
 {_box("מספרי המזל ללוטו",
       f'<div class="balls">{balls}<span class="ball strong">{r.lotto_strong}</span></div><br>'
-      f"<small>המספר הקבלי (מסומן): {lotto_factor(r)} → <b>{r.lotto_key}</b><br>אין הבטחה לזכייה</small>")}
-{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>')}
-<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>
+      f"מספר חזק (בוורוד): <b>{r.lotto_strong}</b><br>"
+      f"<small>המספר הקבלי (מסומן): {lotto_factor(r)} → <b>{r.lotto_key}</b>, והוא גם הפקטור של ההגרלה<br>"
+      "6 מספרים מ־1 עד 37 ומספר חזק מ־1 עד 7, לפי טופס הלוטו של מפעל הפיס. "
+      "המספרים מתחלפים כל יום. אין בהם הבטחה לזכייה.</small>")}
+{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>'
+      f'<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>')}
 </div>
 </body></html>"""
 

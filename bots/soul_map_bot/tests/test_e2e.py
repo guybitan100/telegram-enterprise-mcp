@@ -231,7 +231,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(sections), 7)
         joined = "\n".join(sections)
         for expected in ("פרשת הלידה: אחרי מות-קדושים", "באהבה:", "גימטריה של משה = 345",
-                         "נתיב החיים <b>9</b>", "מספר חזק:", "לשם הנאה והשראה בלבד"):
+                         "נתיב החיים <b>9</b>", "מספר חזק:", "ספירת המזל:</b> תפארת", "לשם הנאה והשראה בלבד"):
             self.assertIn(expected, joined)
 
         # The three tarot cards arrive as one album of real card images.
@@ -385,6 +385,8 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(r.lotto_parts, (506, 345, 238))
         self.assertEqual((r.lotto_mazal, r.lotto_gematria, r.lotto_key), ("שור", 1089, 16))
         self.assertIn(16, r.lotto)
+        # The mazal's sefira: שור 506 → 6 → תפארת; Sefer Yetzirah letter ו.
+        self.assertEqual((r.sefira_number, r.sefira_name, r.sign_letter), (6, "תפארת", "ו"))
         # A different mother changes the factor and the draw.
         other = make_reading("משה", "לאה", date(1990, 5, 3), False, FIXED_TODAY)
         self.assertNotEqual(other.lotto, r.lotto)

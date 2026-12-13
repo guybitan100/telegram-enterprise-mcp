@@ -2,7 +2,7 @@
 
 from html import escape
 
-from .soul_map import FOOTER, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gendered
+from .soul_map import FOOTER, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gematria, gendered
 
 
 def identity_card(r: Reading) -> str:
@@ -52,8 +52,16 @@ def mazal_section(r: Reading) -> str:
         f"💼 <b>בעבודה:</b> {r.work}",
         f"⚡ <b>באנרגיה:</b> {r.energy}",
         f"🍀 יום המזל השבוע: יום {r.lucky_day}",
+        "",
+        sefira_line(r),
     ]
     return "\n".join(lines)
+
+
+def sefira_line(r: Reading) -> str:
+    letter = f" · אות המזל בספר יצירה: <b>{r.sign_letter}</b>" if r.sign_letter else ""
+    return (f"✡ <b>ספירת המזל:</b> {r.sefira_name} (ספירה {r.sefira_number}) — {r.sefira_meaning}\n"
+            f"<i>מזל {r.sefira_mazal}, גימטריה {gematria(r.sefira_mazal)}{letter}</i>")
 
 
 def parasha_section(r: Reading) -> str:

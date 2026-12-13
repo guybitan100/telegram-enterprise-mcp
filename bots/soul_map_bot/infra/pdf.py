@@ -82,7 +82,8 @@ def _html(r: Reading) -> str:
 <div class="sec"><h2>{symbol} המזל והתחזית</h2>
 מזל <b>{name}</b> — יסוד ה{element} · {traits}{mazal_heb}<br>{r.opening}<br>
 <b>באהבה:</b> {r.love}<br><b>בעבודה:</b> {r.work}<br><b>באנרגיה:</b> {r.energy}<br>
-יום המזל השבוע: יום {r.lucky_day}</div>
+יום המזל השבוע: יום {r.lucky_day}<br>
+<b>ספירת המזל:</b> {r.sefira_name} (ספירה {r.sefira_number}) — {r.sefira_meaning}</div>
 <div class="row">
 <div class="sec"><h2>פרשת הלידה</h2>{parasha}</div>
 {kabbalah}

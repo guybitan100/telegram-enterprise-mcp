@@ -87,20 +87,24 @@ def numerology_section(r: Reading) -> str:
 
 
 def tarot_section(r: Reading) -> str:
+    """Caption for the three card images (Telegram allows up to 1024 characters)."""
     lines = ["🃏 <b>פתיחה בקלפים</b>"]
     for card in r.cards:
         lines.append(f"\n{card.symbol} <b>{card.position} — {card.name}</b> ({card.numeral})\n{card.meaning}")
-    lines.append(f"\n<i>{FOOTER}</i>")
     return "\n".join(lines)
 
 
+def closing() -> str:
+    return f"✨ <i>{FOOTER}</i>"
+
+
 def full_reading(r: Reading) -> list[str]:
+    """Text sections before the tarot cards, which are sent as images."""
     sections = [
         identity_card(r),
         mazal_section(r),
         parasha_section(r),
         kabbalah_section(r),
         numerology_section(r),
-        tarot_section(r),
     ]
     return [s for s in sections if s]

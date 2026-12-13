@@ -16,7 +16,8 @@ the full content. Entertainment only; never presented as a real prediction.
 3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 5 per
    reading). After payment the bot reveals the reading section by section:
    identity card, sign and daily forecast, birth parasha (Israel schedule),
-   gematria and name number, numerology, and three tarot cards.
+   gematria and name number, numerology, and three tarot cards sent as an
+   album of card images.
 4. `/mine` lists the user's paid maps; reopening one shows that day's forecast.
 
 The configured `ADMIN_ID` unlocks readings for free (handy for recording
@@ -88,6 +89,10 @@ conflict. Stop the local copy before starting the server one.
 - `infra/store.py`: HMAC-signed invoice payloads, XTR checks, and the SQLite
   record of paid readings (one row per Telegram charge id).
 - `infra/bot.py`: aiogram handlers and the question flow.
+- `assets/tarot/`: the 22 Major Arcana card images, rendered from the
+  game page's own card art. Re-render after changing the art with
+  `node tools/render_tarot.mjs <path to soul-map-game>/assets/game.html`
+  (needs Node and Playwright).
 
 ## Tests
 

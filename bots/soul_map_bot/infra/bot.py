@@ -19,6 +19,8 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
     CallbackQuery,
+    FSInputFile,
+    InputMediaPhoto,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     LabeledPrice,
@@ -31,13 +33,14 @@ from .config import (
     BOT_TOKEN,
     BOT_USERNAME,
     DATA_DIR,
+    ROOT,
     LOG_LEVEL,
     PRICE_STARS,
     SUPPORT_HANDLE,
     TIME_ZONE,
 )
 from .parsing import MOTHER_MAX, NAME_MAX, Details, parse_birth_date, parse_name, parse_one_line
-from .presentation import full_reading, teaser
+from .presentation import closing, full_reading, tarot_section, teaser
 from .soul_map import make_reading
 from .store import Store, details_of
 
@@ -49,6 +52,7 @@ bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher(storage=MemoryStorage())
 store = Store(DATA_DIR / "soul_map.db", BOT_TOKEN)
 SECTION_DELAY = 1.2  # seconds between revealed sections
+TAROT_DIR = ROOT / "assets" / "tarot"  # card images rendered from the game (tools/render_tarot.mjs)
 
 
 class Ask(StatesGroup):
@@ -262,14 +266,28 @@ async def payment(message: Message, state: FSMContext) -> None:
 
 
 async def deliver(chat_id: int, details: Details) -> None:
-    """Reveal the reading one section at a time, like the game page."""
+    """Reveal the reading one section at a time, like the game page, then the cards."""
     reading = make_reading(details.name, details.mother, details.dob, details.female, today())
-    sections = full_reading(reading)
-    for index, section in enumerate(sections):
-        last = index == len(sections) - 1
-        await bot.send_chat_action(chat_id, ChatAction.TYPING)
-        await asyncio.sleep(SECTION_DELAY)
-        await bot.send_message(chat_id, section, reply_markup=end_keyboard() if last else None)
+    for section in full_reading(reading):
+        await reveal(chat_id)
+        await bot.send_message(chat_id, section)
+    await reveal(chat_id, ChatAction.UPLOAD_PHOTO)
+    images = [TAROT_DIR / f"{card.index:02d}.png" for card in reading.cards]
+    caption = tarot_section(reading)
+    if all(path.is_file() for path in images):
+        await bot.send_media_group(chat_id, [
+            InputMediaPhoto(media=FSInputFile(path), caption=caption if i == 0 else None)
+            for i, path in enumerate(images)
+        ])
+    else:
+        log.warning("Tarot images missing in %s; sending text only", TAROT_DIR)
+        await bot.send_message(chat_id, caption)
+    await bot.send_message(chat_id, closing(), reply_markup=end_keyboard())
+
+
+async def reveal(chat_id: int, action: ChatAction = ChatAction.TYPING) -> None:
+    await bot.send_chat_action(chat_id, action)
+    await asyncio.sleep(SECTION_DELAY)
 
 
 @dp.message(Command("mine"))

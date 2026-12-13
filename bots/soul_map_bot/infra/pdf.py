@@ -18,9 +18,9 @@ CSS = """
 body { margin: 0; padding: 0 14mm; direction: rtl; color: #f6f1ff; text-align: center;
        font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 13pt; line-height: 1.35; }
 h1 { font-family: 'Suez One', serif; color: #f5c556; font-size: 24pt; margin: 0 0 2mm; font-weight: normal; }
-.capsule { display: table; margin: 0 auto 3mm; border: 1.5px solid #f5c556; border-radius: 12mm;
+.capsule { display: table; margin: 1.5mm auto 4mm; border: 1.5px solid #f5c556; border-radius: 12mm;
            background: #3a2a80; border-top-color: #ffe08a;
-           box-shadow: 0 1.4mm 0 #a87a1e, 0 2.4mm 0 #4a360c;
+           box-shadow: 0 0 0 1.2mm #2a1d5c, 0 0 0 1.6mm #8a6a2a, 0 1.2mm 0 1.6mm #140e33;
            padding: 1.5mm 9mm 2mm; font-family: 'Suez One', serif; color: #f5c556; }
 .capsule .nm { font-size: 28pt; line-height: 1.15; }
 .capsule .of { color: #f6f1ff; font-size: 15pt; line-height: 1.2; }

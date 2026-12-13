@@ -19,7 +19,7 @@ body { margin: 0; padding: 9mm 14mm 4mm; direction: rtl; color: #f6f1ff;
        font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 10.5pt; line-height: 1.35; }
 h1 { font-family: 'Suez One', serif; color: #f5c556; text-align: center; font-size: 24pt;
      margin: 0 0 2mm; font-weight: normal; }
-.capsule { margin: 0 auto 4mm; width: fit-content; border: 1.5px solid #f5c556; border-radius: 12mm;
+.capsule { display: table; margin: 0 auto 4mm; border: 1.5px solid #f5c556; border-radius: 12mm;
            background: #2a2070; border-top-color: #ffe08a;
            box-shadow: 0 1.4mm 0 #a87a1e, 0 2.4mm 0 #4a360c;
            padding: 1.5mm 8mm 2mm; text-align: center;

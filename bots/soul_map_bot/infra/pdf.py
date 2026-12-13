@@ -111,12 +111,12 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
 <div class="lbl">המזל שלך</div><div class="sign">{name}</div>
 <div class="traits">{traits}</div><div class="heb">יסוד ה{element}</div>{mazal_heb}</div>
 <div class="strip">מספר המזל: {r.sefira_number}<i>•</i>ספירה: {r.sefira_name}</div>
+{_box("ספירת המזל", f"<b>{r.sefira_name}</b> (ספירה {r.sefira_number}): {r.sefira_meaning}"
+                     f"<br><small>מזל {r.sefira_mazal}, גימטריה {gematria(r.sefira_mazal)}{letter}</small>")}
 {_box("התחזית שלך", r.opening)}
 {_box("אהבה וזוגיות", r.love)}
 {_box("עבודה וקריירה", r.work)}
 {_box("אנרגיה", r.energy)}
-{_box("ספירת המזל", f"<b>{r.sefira_name}</b> (ספירה {r.sefira_number}): {r.sefira_meaning}"
-                     f"<br><small>מזל {r.sefira_mazal}, גימטריה {gematria(r.sefira_mazal)}{letter}</small>")}
 {_box("פרשת הלידה", parasha)}
 </div>
 
@@ -127,13 +127,13 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
       f"יום הלידה <b>{r.birthday_number}</b>: {r.birthday_meaning}<br>"
       f"שנה אישית <b>{r.personal_year}</b>: {PERSONAL_YEAR[r.personal_year]}<br>"
       f"חודש אישי <b>{r.personal_month}</b>: {PERSONAL_MONTH[r.personal_month]}")}
+{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>')}
 {_box("מספרי המזל ללוטו",
       f'<div class="balls">{balls}<span class="ball strong">{r.lotto_strong}</span></div><br>'
       f"מספר חזק (בוורוד): <b>{r.lotto_strong}</b><br>"
       f"<small>המספר הקבלי (מסומן): {lotto_factor(r)} → <b>{r.lotto_key}</b>, והוא גם הפקטור של ההגרלה<br>"
       "6 מספרים מ־1 עד 37 ומספר חזק מ־1 עד 7, לפי טופס הלוטו של מפעל הפיס. "
       "המספרים מתחלפים כל יום. אין בהם הבטחה לזכייה.</small>")}
-{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>')}
 <div class="box tip"><h2>יום המזל השבוע</h2>יום <b>{r.lucky_day}</b></div>
 <div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>
 </div>

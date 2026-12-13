@@ -13,9 +13,9 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 CSS = """
 @font-face { font-family: 'Suez One'; src: url('fonts/SuezOne-Regular.ttf'); }
 @font-face { font-family: 'Assistant'; src: url('fonts/Assistant-Variable.ttf'); }
-@page { size: A4; margin: 0; background: #2a1d5c; }
+@page { size: A4; margin: 9mm 0; background: #2a1d5c; }
 * { box-sizing: border-box; }
-body { margin: 0; padding: 9mm 14mm 4mm; direction: rtl; color: #f6f1ff; text-align: center;
+body { margin: 0; padding: 0 14mm; direction: rtl; color: #f6f1ff; text-align: center;
        font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 13pt; line-height: 1.35; }
 h1 { font-family: 'Suez One', serif; color: #f5c556; font-size: 24pt; margin: 0 0 2mm; font-weight: normal; }
 .capsule { display: table; margin: 0 auto 3mm; border: 1.5px solid #f5c556; border-radius: 12mm;
@@ -44,7 +44,7 @@ h2 { font-family: 'Suez One', serif; font-weight: normal; color: #f5c556; font-s
 .strip i { font-style: normal; color: #f6f1ff; margin: 0 3mm; }
 b { color: #f5c556; }
 .tip { background: #4a2a6e; border-color: #e8b84e; }
-.page2 { page-break-before: always; }
+.brk { page-break-before: always; height: 0; }
 .cards { margin-top: 1mm; }
 .card { display: inline-block; vertical-align: top; width: 30%; margin: 0 1.5mm; }
 .card .pos { color: #ff9ab8; font-weight: 700; }
@@ -70,7 +70,7 @@ def _box(title: str, body: str, cls: str = "") -> str:
     return f'<div class="box {cls}"><h2>{title}</h2>{body}</div>'
 
 
-def _html(r: Reading) -> str:
+def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
     name, symbol, element, traits, _ = r.sign
     born = gendered("[נולד|נולדה]", r.female)
     birthday = (f"עוד {r.days_to_birthday} ימים ליום ההולדת"
@@ -100,6 +100,7 @@ def _html(r: Reading) -> str:
     )
     return f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <style>{CSS}</style></head><body>
+<div class="pg" style="padding-top: {pad1}mm">
 <h1>✦ מפת המזל ✦</h1>
 <div class="capsule"><div class="nm">{escape(r.name)}</div><div class="of">{escape(r.son_of)}</div></div>
 <div class="meta">{born} ב{escape(r.hebrew_date)} · {r.dob.day}.{r.dob.month}.{r.dob.year}<br>
@@ -114,8 +115,9 @@ def _html(r: Reading) -> str:
 {_box("אנרגיה", r.energy)}
 {_box("ספירת המזל", f"<b>{r.sefira_name}</b>: {r.sefira_meaning}")}
 <div class="box tip"><h2>יום המזל השבוע</h2>יום <b>{r.lucky_day}</b></div>
+</div>
 
-<div class="page2">
+<div class="brk"></div><div class="pg" style="padding-top: {pad2}mm">
 {_box("פרשת הלידה", parasha)}
 {kabbalah}
 {_box("נומרולוגיה",
@@ -132,11 +134,32 @@ def _html(r: Reading) -> str:
 </body></html>"""
 
 
+PAGE_HEIGHT_MM = 279  # A4 minus the 9 mm top and bottom page margins
+PX_PER_MM = 96 / 25.4
+
+
+def _content_heights(document) -> list[float]:
+    """Height in mm of the laid-out content on each page."""
+    heights = []
+    for page in document.pages:
+        top = page._page_box.margin_top
+        bottom = top
+        for box in page._page_box.descendants():
+            if getattr(box, "element_tag", None) == "div" and box.height:
+                bottom = max(bottom, box.position_y + box.margin_height())
+        heights.append((bottom - top) / PX_PER_MM)
+    return heights
+
+
 def render_pdf(r: Reading) -> bytes:
     # Imported here so the bot still runs (without PDFs) where Pango is missing.
     from weasyprint import HTML
 
-    return HTML(string=_html(r), base_url=str(ASSETS)).write_pdf()
+    # Lay out once to measure each page, then pad so every page is vertically centered.
+    first = HTML(string=_html(r), base_url=str(ASSETS)).render()
+    pads = [max(0.0, (PAGE_HEIGHT_MM - h) / 2 - 1) for h in _content_heights(first)]
+    pads += [0.0, 0.0]
+    return HTML(string=_html(r, pads[0], pads[1]), base_url=str(ASSETS)).write_pdf()
 
 
 def pdf_filename(r: Reading) -> str:

@@ -1,13 +1,13 @@
-# מפת הנשמה · Soul Map Bot
+# מפת המזל · Soul Map Bot
 
-A Hebrew Telegram bot that builds a personal "מפת הנשמה" reading, using the
+A Hebrew Telegram bot that builds a personal "מפת המזל" reading (the soul-map-game "מפת הנשמה" method), using the
 same method, tables and daily seeding as the `soul-map-game` skill. It works
 like the NOVA music bot: buttons, a free preview, and Telegram Stars to unlock
 the full content. Entertainment only; never presented as a real prediction.
 
 ## Flow
 
-1. `/start` shows the welcome and the price. **✨ לגלות את מפת הנשמה** starts
+1. `/start` shows the welcome and the price. **✨ לגלות את מפת המזל** starts
    four questions: first name (no family name needed), mother's name, בן/בת (buttons) and Gregorian
    birth date (`3.5.1990`). Users can also send everything in one line, the way
    TikTok comments look: `משה בן רחל 3.5.1990`.
@@ -16,7 +16,8 @@ the full content. Entertainment only; never presented as a real prediction.
 3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 5 per
    reading). After payment the bot reveals the reading section by section:
    identity card, sign and daily forecast, birth parasha (Israel schedule),
-   gematria and name number, numerology, and three tarot cards sent as an
+   gematria and name number, numerology, lucky Lotto numbers (6 of 1–37 plus
+   a strong number of 1–7, the Mifal HaPais form), and three tarot cards sent as an
    album of card images, then the whole map as a one-page PDF.
 4. `/mine` lists the user's paid maps; reopening one shows that day's forecast.
 

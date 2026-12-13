@@ -1,4 +1,4 @@
-"""מפת הנשמה — Telegram bot.
+"""מפת המזל — Telegram bot.
 
 Asks for the details step by step (first name, mother's name, בן/בת, birth
 date), shows a free preview, and unlocks the full reading for Telegram Stars.
@@ -83,7 +83,7 @@ def is_admin(user_id: int) -> bool:
 
 
 def start_keyboard() -> InlineKeyboardMarkup:
-    return keyboard([("✨ לגלות את מפת הנשמה", "go")], [("📜 המפות שלי", "mine")])
+    return keyboard([("✨ לגלות את מפת המזל", "go")], [("📜 המפות שלי", "mine")])
 
 
 def unlock_keyboard(user_id: int) -> InlineKeyboardMarkup:
@@ -96,13 +96,13 @@ def end_keyboard() -> InlineKeyboardMarkup:
     if BOT_USERNAME:
         rows.append([InlineKeyboardButton(
             text="📤 לשתף עם חברים",
-            url=f"https://t.me/share/url?url={quote(f'https://t.me/{BOT_USERNAME}')}&text={quote('גלו את מפת הנשמה שלכם ✦')}",
+            url=f"https://t.me/share/url?url={quote(f'https://t.me/{BOT_USERNAME}')}&text={quote('גלו את מפת המזל שלכם ✦')}",
         )])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 WELCOME = (
-    "✦ <b>ברוכים הבאים למפת הנשמה</b> ✦\n\n"
+    "✦ <b>ברוכים הבאים למפת המזל</b> ✦\n\n"
     "ארבע שאלות קצרות, ומקבלים מפה אישית: מזל ותחזית, פרשת הלידה, "
     "גימטריה, נומרולוגיה ושלושה קלפי טארוט.\n\n"
     f"כל תחזית עולה {PRICE_STARS} ⭐ כוכבי טלגרם.\n"
@@ -228,11 +228,11 @@ async def pay(query: CallbackQuery, state: FSMContext) -> None:
         await deliver(query.message.chat.id, details)
         return
     await query.message.answer_invoice(
-        title=f"מפת הנשמה · {details.name}",
+        title=f"מפת המזל · {details.name}",
         description="תחזית אישית, פרשת הלידה, גימטריה, נומרולוגיה ו־3 קלפי טארוט. לשם הנאה והשראה בלבד.",
         payload=store.invoice_payload(query.from_user.id, details, PRICE_STARS),
         currency="XTR",
-        prices=[LabeledPrice(label="מפת הנשמה", amount=PRICE_STARS)],
+        prices=[LabeledPrice(label="מפת המזל", amount=PRICE_STARS)],
         provider_token="",
     )
 
@@ -299,7 +299,7 @@ async def send_pdf(chat_id: int, reading) -> None:
     await bot.send_document(
         chat_id,
         BufferedInputFile(data, filename=pdf_filename(reading)),
-        caption="📄 מפת הנשמה המלאה בקובץ PDF, לשמירה ולשיתוף",
+        caption="📄 מפת המזל המלאה בקובץ PDF, לשמירה ולשיתוף",
     )
 
 

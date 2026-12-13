@@ -2,7 +2,7 @@
 
 from html import escape
 
-from .soul_map import FOOTER, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gendered
+from .soul_map import FOOTER, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gematria, gendered
 
 
 def identity_card(r: Reading) -> str:
@@ -13,7 +13,7 @@ def identity_card(r: Reading) -> str:
     )
     born = gendered("[נולד|נולדה]", r.female)
     return (
-        "✦ <b>מפת הנשמה</b> ✦\n\n"
+        "✦ <b>מפת המזל</b> ✦\n\n"
         f"🪪 <b>{escape(r.name)}</b> {escape(r.son_of)}\n"
         f"גיל {r.age} · {birthday}\n"
         f"{born} ב{escape(r.hebrew_date)} · {r.dob.day}.{r.dob.month}.{r.dob.year}"
@@ -32,6 +32,7 @@ def teaser(r: Reading) -> str:
         "📜 פרשת הלידה והמסר שלה\n"
         "א גימטריה ומספר השם\n"
         "# נומרולוגיה: נתיב החיים, שנה וחודש אישיים\n"
+        "🎱 מספרי מזל ללוטו: 6 מספרים ומספר חזק\n"
         "🃏 פתיחה ב־3 קלפי טארוט: עבר, הווה ועתיד"
     )
 
@@ -51,8 +52,16 @@ def mazal_section(r: Reading) -> str:
         f"💼 <b>בעבודה:</b> {r.work}",
         f"⚡ <b>באנרגיה:</b> {r.energy}",
         f"🍀 יום המזל השבוע: יום {r.lucky_day}",
+        "",
+        sefira_line(r),
     ]
     return "\n".join(lines)
+
+
+def sefira_line(r: Reading) -> str:
+    letter = f" · אות המזל בספר יצירה: <b>{r.sign_letter}</b>" if r.sign_letter else ""
+    return (f"✡ <b>ספירת המזל:</b> {r.sefira_name} (ספירה {r.sefira_number}) — {r.sefira_meaning}\n"
+            f"<i>מזל {r.sefira_mazal}, גימטריה {gematria(r.sefira_mazal)}{letter}</i>")
 
 
 def parasha_section(r: Reading) -> str:
@@ -86,6 +95,26 @@ def numerology_section(r: Reading) -> str:
     ])
 
 
+def lotto_factor(r: Reading) -> str:
+    """e.g. 'מזל שור 506 + משה 345 + רחל 238 = 1089'."""
+    mazal, name, mother = r.lotto_parts
+    return (f"מזל {r.lotto_mazal} {mazal} + {escape(r.name)} {name} + "
+            f"{escape(r.mother)} {mother} = {r.lotto_gematria}")
+
+
+def lotto_section(r: Reading) -> str:
+    numbers = " · ".join(f"<b>⟪{n}⟫</b>" if n == r.lotto_key else f"<b>{n}</b>" for n in r.lotto)
+    return (
+        "🎱 <b>מספרי המזל שלך ללוטו</b>\n"
+        f"{numbers}\n"
+        f"מספר חזק: <b>{r.lotto_strong}</b>\n"
+        f"✡ המספר הקבלי: {lotto_factor(r)} → <b>{r.lotto_key}</b>, "
+        "והוא גם הפקטור של ההגרלה\n"
+        "<i>6 מספרים מ־1 עד 37 ומספר חזק מ־1 עד 7, לפי טופס הלוטו של מפעל הפיס. "
+        "המספרים מתחלפים כל יום. אין בהם הבטחה לזכייה.</i>"
+    )
+
+
 def tarot_section(r: Reading) -> str:
     """Caption for the three card images (Telegram allows up to 1024 characters)."""
     lines = ["🃏 <b>פתיחה בקלפים</b>"]
@@ -106,5 +135,6 @@ def full_reading(r: Reading) -> list[str]:
         parasha_section(r),
         kabbalah_section(r),
         numerology_section(r),
+        lotto_section(r),
     ]
     return [s for s in sections if s]

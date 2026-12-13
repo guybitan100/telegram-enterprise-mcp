@@ -7,7 +7,7 @@ Bot API call instead of reaching Telegram. No .env, network or payments needed.
 import os
 import tempfile
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 os.environ["BOT_TOKEN"] = "123456789:offline-test-token"
 os.environ["ADMIN_ID"] = "1"
@@ -149,7 +149,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
     async def test_start_shows_welcome_with_price(self):
         await self.feed(text_update("/start"))
         welcome = self.texts()[-1]
-        self.assertIn("מפת הנשמה", welcome)
+        self.assertIn("מפת המזל", welcome)
         self.assertIn("5 ⭐", welcome)
 
     async def test_step_by_step_questions_then_teaser(self):
@@ -228,10 +228,10 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         before = len(self.texts())
         await self.feed(paid_update(payload))
         sections = self.texts()[before:]
-        self.assertEqual(len(sections), 6)
+        self.assertEqual(len(sections), 7)
         joined = "\n".join(sections)
         for expected in ("פרשת הלידה: אחרי מות-קדושים", "באהבה:", "גימטריה של משה = 345",
-                         "נתיב החיים <b>9</b>", "לשם הנאה והשראה בלבד"):
+                         "נתיב החיים <b>9</b>", "מספר חזק:", "ספירת המזל:</b> תפארת", "לשם הנאה והשראה בלבד"):
             self.assertIn(expected, joined)
 
         # The three tarot cards arrive as one album of real card images.
@@ -251,7 +251,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
 
         # The whole map is attached as a one-page PDF.
         document = self.session.of(SendDocument)[-1].document
-        self.assertEqual(document.filename, "מפת הנשמה - משה כהן.pdf")
+        self.assertEqual(document.filename, "מפת המזל - משה כהן.pdf")
         self.assertTrue(document.data.startswith(b"%PDF"))
 
         self.assertTrue(self.session.of(SendChatAction))
@@ -270,7 +270,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         app.store = Store(os.path.join(self.tmp.name, "fresh.db"), "offline-secret")
         before = len(self.texts())
         await self.feed(paid_update(payload, charge="c4"))
-        self.assertEqual(len(self.texts()) - before, 6)
+        self.assertEqual(len(self.texts()) - before, 7)
 
         # The paid map is listed under /mine and opens again.
         await self.feed(text_update("/mine"))
@@ -278,7 +278,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row.text, "משה כהן בן רחל")
         before = len(self.texts())
         await self.feed(callback_update(row.callback_data))
-        self.assertEqual(len(self.texts()) - before, 6)
+        self.assertEqual(len(self.texts()) - before, 7)
         before = len(self.texts())
         await self.feed(callback_update(row.callback_data, uid=99))
         self.assertEqual(len(self.texts()), before)
@@ -365,6 +365,31 @@ class ReadingTest(unittest.TestCase):
             path = app.TAROT_DIR / f"{i:02d}.png"
             self.assertTrue(path.is_file(), path)
             self.assertEqual(path.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+
+    def test_lotto_numbers_follow_the_rules(self):
+        for offset in range(200):
+            r = make_reading("דנה", "לאה", date(1995, 1, 1), True, FIXED_TODAY + timedelta(days=offset))
+            self.assertEqual(len(r.lotto), 6)
+            self.assertEqual(len(set(r.lotto)), 6)
+            self.assertEqual(r.lotto, sorted(r.lotto))
+            self.assertTrue(all(1 <= n <= 37 for n in r.lotto))
+            self.assertTrue(1 <= r.lotto_strong <= 7)
+            self.assertIn(r.lotto_key, r.lotto)
+        a = make_reading("דנה", "לאה", date(1995, 1, 1), True, FIXED_TODAY)
+        b = make_reading("דנה", "לאה", date(1995, 1, 1), True, FIXED_TODAY)
+        self.assertEqual((a.lotto, a.lotto_strong), (b.lotto, b.lotto_strong))
+
+    def test_lotto_uses_the_mazal_kabbalistic_number(self):
+        # Iyar → mazal שור (506) + משה (345) + רחל (238) = 1089, folded into 1–37 = 16.
+        r = make_reading("משה", "רחל", date(1990, 5, 3), False, FIXED_TODAY)
+        self.assertEqual(r.lotto_parts, (506, 345, 238))
+        self.assertEqual((r.lotto_mazal, r.lotto_gematria, r.lotto_key), ("שור", 1089, 16))
+        self.assertIn(16, r.lotto)
+        # The mazal's sefira: שור 506 → 6 → תפארת; Sefer Yetzirah letter ו.
+        self.assertEqual((r.sefira_number, r.sefira_name, r.sign_letter), (6, "תפארת", "ו"))
+        # A different mother changes the factor and the draw.
+        other = make_reading("משה", "לאה", date(1990, 5, 3), False, FIXED_TODAY)
+        self.assertNotEqual(other.lotto, r.lotto)
 
     def test_numbers(self):
         self.assertEqual(gematria("משה"), 345)

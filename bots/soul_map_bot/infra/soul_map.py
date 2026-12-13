@@ -159,6 +159,29 @@ TAROT = [
 ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
          "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"]
 POSITIONS = ["עבר", "הווה", "עתיד"]
+# The ten sefirot, numbered 1–10, with a short line for each.
+SEFIROT = [
+    ("כתר", "רצון עליון והשראה שמעל ההיגיון"),
+    ("חכמה", "ברק של רעיון, תובנה ראשונית"),
+    ("בינה", "הבנה עמוקה שבונה מהרעיון דרך"),
+    ("חסד", "נתינה, אהבה והתרחבות"),
+    ("גבורה", "גבולות, משמעת וכוח פנימי"),
+    ("תפארת", "איזון, הרמוניה ואמת"),
+    ("נצח", "התמדה, ניצחון ושאיפה קדימה"),
+    ("הוד", "ענווה, הודיה והקשבה"),
+    ("יסוד", "חיבור, אמון ויציבות בקשרים"),
+    ("מלכות", "הגשמה בפועל, נוכחות בעולם"),
+]
+# Sefer Yetzirah assigns each sign one of the twelve "simple" letters.
+SIGN_LETTERS = {
+    "טלה": "ה", "שור": "ו", "תאומים": "ז", "סרטן": "ח", "אריה": "ט", "בתולה": "י",
+    "מאזניים": "ל", "עקרב": "נ", "קשת": "ס", "גדי": "ע", "דלי": "צ", "דגים": "ק",
+}
+
+# Israel's Mifal HaPais Lotto: 6 numbers from 1–37 plus a strong number from 1–7.
+LOTTO_MAX = 37
+LOTTO_PICKS = 6
+LOTTO_STRONG_MAX = 7
 FOOTER = "לשם הנאה והשראה בלבד ✦"
 
 _GENDER = re.compile(r"\[([^|\]]*)\|([^\]]*)\]")
@@ -331,6 +354,17 @@ class Reading:
     personal_year: int
     personal_month: int
     cards: list[TarotCard] = field(default_factory=list)
+    lotto: list[int] = field(default_factory=list)
+    lotto_strong: int = 0
+    lotto_mazal: str = ""
+    lotto_gematria: int = 0
+    lotto_parts: tuple = ()
+    lotto_key: int = 0
+    sefira_mazal: str = ""
+    sefira_number: int = 0
+    sefira_name: str = ""
+    sefira_meaning: str = ""
+    sign_letter: str = ""
 
     @property
     def has_kabbalah(self) -> bool:
@@ -357,7 +391,8 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
     sign = sign_of(m, d)
     heb_date, heb_month, mazal, parasha = hebrew_calendar(dob)
 
-    rand = _mulberry32(_js_hash(f"{name}{mother}{y}{m}{d}{_js_date_string(today)}"))
+    seed = f"{name}{mother}{y}{m}{d}{_js_date_string(today)}"
+    rand = _mulberry32(_js_hash(seed))
     pick = lambda items: items[int(rand() * len(items))]  # noqa: E731
 
     first = name.split(" ")[0]
@@ -379,6 +414,23 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
     personal_year = reduce_number(reduce_number(d) + reduce_number(m) + reduce_number(today.year))
     personal_month = reduce_number(personal_year + today.month)
     has_hebrew = bool(_HEB_LETTER.search(name))
+    # Lucky Lotto numbers. The kabbalistic factor is the gematria of the Hebrew
+    # mazal plus the person's name plus the mother's name. Folded into 1–37 it
+    # is always one of the six, and it also seeds the random draw of the rest.
+    # A separate stream keeps the game's reading identical.
+    lotto_mazal = mazal or sign[0]
+    lotto_parts = (gematria(lotto_mazal), full_gem, gematria(mother))
+    lotto_gematria = sum(lotto_parts)
+    lotto_key = (lotto_gematria - 1) % LOTTO_MAX + 1
+    # The mazal's sefira: the mazal's gematria folded into the ten sefirot.
+    sefira_number = (gematria(lotto_mazal) - 1) % 10 + 1
+    sefira_name, sefira_meaning = SEFIROT[sefira_number - 1]
+    lotto_rand = _mulberry32(_js_hash(f"{seed}lotto{lotto_gematria}"))
+    balls = [n for n in range(1, LOTTO_MAX + 1) if n != lotto_key]
+    lotto = [lotto_key]
+    for _ in range(LOTTO_PICKS - 1):
+        lotto.append(balls.pop(int(lotto_rand() * len(balls))))
+    lotto_strong = (lotto_gematria + int(lotto_rand() * LOTTO_STRONG_MAX)) % LOTTO_STRONG_MAX + 1
 
     return Reading(
         name=name, mother=mother, female=female, dob=dob, today=today,
@@ -395,4 +447,15 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
             TarotCard(c, POSITIONS[i], TAROT[c][0], ROMAN[c], TAROT[c][1], TAROT[c][2])
             for i, c in enumerate(deck[:3])
         ],
+        lotto=sorted(lotto),
+        lotto_strong=lotto_strong,
+        lotto_mazal=lotto_mazal,
+        lotto_gematria=lotto_gematria,
+        lotto_parts=lotto_parts,
+        lotto_key=lotto_key,
+        sefira_mazal=lotto_mazal,
+        sefira_number=sefira_number,
+        sefira_name=sefira_name,
+        sefira_meaning=sefira_meaning,
+        sign_letter=SIGN_LETTERS.get(lotto_mazal, ""),
     )

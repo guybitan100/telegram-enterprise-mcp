@@ -18,9 +18,9 @@ CSS = """
 body { margin: 0; padding: 0 14mm; direction: rtl; color: #f6f1ff; text-align: center;
        font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 13pt; line-height: 1.35; }
 h1 { font-family: 'Suez One', serif; color: #f5c556; font-size: 24pt; margin: 0 0 2mm; font-weight: normal; }
-.capsule { display: table; margin: 0 auto 3mm; border: 1.5px solid #f5c556; border-radius: 12mm;
+.capsule { display: table; margin: 1.5mm auto 4mm; border: 1.5px solid #f5c556; border-radius: 12mm;
            background: #3a2a80; border-top-color: #ffe08a;
-           box-shadow: 0 1.4mm 0 #a87a1e, 0 2.4mm 0 #4a360c;
+           box-shadow: 0 0 0 1.2mm #2a1d5c, 0 0 0 1.6mm #8a6a2a, 0 1.2mm 0 1.6mm #140e33;
            padding: 1.5mm 9mm 2mm; font-family: 'Suez One', serif; color: #f5c556; }
 .capsule .nm { font-size: 28pt; line-height: 1.15; }
 .capsule .of { color: #f6f1ff; font-size: 15pt; line-height: 1.2; }
@@ -111,31 +111,31 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
 <div class="lbl">המזל שלך</div><div class="sign">{name}</div>
 <div class="traits">{traits}</div><div class="heb">יסוד ה{element}</div>{mazal_heb}</div>
 <div class="strip">מספר המזל: {r.sefira_number}<i>•</i>ספירה: {r.sefira_name}</div>
+{_box("ספירת המזל", f"<b>{r.sefira_name}</b> (ספירה {r.sefira_number}): {r.sefira_meaning}"
+                     f"<br><small>מזל {r.sefira_mazal}, גימטריה {gematria(r.sefira_mazal)}{letter}</small>")}
 {_box("התחזית שלך", r.opening)}
 {_box("אהבה וזוגיות", r.love)}
 {_box("עבודה וקריירה", r.work)}
 {_box("אנרגיה", r.energy)}
-{_box("ספירת המזל", f"<b>{r.sefira_name}</b> (ספירה {r.sefira_number}): {r.sefira_meaning}"
-                     f"<br><small>מזל {r.sefira_mazal}, גימטריה {gematria(r.sefira_mazal)}{letter}</small>")}
-<div class="box tip"><h2>יום המזל השבוע</h2>יום <b>{r.lucky_day}</b></div>
+{_box("פרשת הלידה", parasha)}
 </div>
 
 <div class="brk"></div><div class="pg" style="padding-top: {pad2}mm">
-{_box("פרשת הלידה", parasha)}
 {kabbalah}
 {_box("נומרולוגיה",
       f'נתיב החיים <b>{r.life_path}</b>: {r.life_path_meaning}<div class="calc">{r.life_path_calc}</div>'
       f"יום הלידה <b>{r.birthday_number}</b>: {r.birthday_meaning}<br>"
       f"שנה אישית <b>{r.personal_year}</b>: {PERSONAL_YEAR[r.personal_year]}<br>"
       f"חודש אישי <b>{r.personal_month}</b>: {PERSONAL_MONTH[r.personal_month]}")}
+{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>')}
 {_box("מספרי המזל ללוטו",
       f'<div class="balls">{balls}<span class="ball strong">{r.lotto_strong}</span></div><br>'
       f"מספר חזק (בוורוד): <b>{r.lotto_strong}</b><br>"
       f"<small>המספר הקבלי (מסומן): {lotto_factor(r)} → <b>{r.lotto_key}</b>, והוא גם הפקטור של ההגרלה<br>"
       "6 מספרים מ־1 עד 37 ומספר חזק מ־1 עד 7, לפי טופס הלוטו של מפעל הפיס. "
       "המספרים מתחלפים כל יום. אין בהם הבטחה לזכייה.</small>")}
-{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>'
-      f'<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>')}
+<div class="box tip"><h2>יום המזל השבוע</h2>יום <b>{r.lucky_day}</b></div>
+<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>
 </div>
 </body></html>"""
 

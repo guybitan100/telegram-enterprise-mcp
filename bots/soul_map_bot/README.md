@@ -8,9 +8,9 @@ the full content. Entertainment only; never presented as a real prediction.
 ## Flow
 
 1. `/start` shows the welcome and the price. **✨ לגלות את מפת הנשמה** starts
-   four questions: full name, mother's name, בן/בת (buttons) and Gregorian
+   four questions: first name (no family name needed), mother's name, בן/בת (buttons) and Gregorian
    birth date (`3.5.1990`). Users can also send everything in one line, the way
-   TikTok comments look: `משה כהן בן רחל 3.5.1990`.
+   TikTok comments look: `משה בן רחל 3.5.1990`.
 2. The bot replies with a free preview (name, age, Hebrew birth date, sign) and
    a **⭐ פתיחת המפה המלאה** button.
 3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 5 per

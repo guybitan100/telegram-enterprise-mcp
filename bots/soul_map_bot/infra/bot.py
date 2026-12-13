@@ -1,6 +1,6 @@
 """מפת הנשמה — Telegram bot.
 
-Asks for the details step by step (full name, mother's name, בן/בת, birth
+Asks for the details step by step (first name, mother's name, בן/בת, birth
 date), shows a free preview, and unlocks the full reading for Telegram Stars.
 """
 
@@ -101,7 +101,7 @@ WELCOME = (
     "גימטריה, נומרולוגיה ושלושה קלפי טארוט.\n\n"
     f"כל תחזית עולה {PRICE_STARS} ⭐ כוכבי טלגרם.\n"
     "אפשר גם לכתוב הכול בשורה אחת, למשל:\n"
-    "<code>משה כהן בן רחל 3.5.1990</code>\n\n"
+    "<code>משה בן רחל 3.5.1990</code>\n\n"
     "<i>לשם הנאה והשראה בלבד</i>"
 )
 
@@ -109,7 +109,7 @@ WELCOME = (
 async def ask_name(message: Message, state: FSMContext) -> None:
     await state.clear()
     await state.set_state(Ask.name)
-    await message.answer("1/4 · מה השם המלא? (שם פרטי ושם משפחה)")
+    await message.answer("1/4 · מה השם הפרטי?")
 
 
 @dp.message(CommandStart())

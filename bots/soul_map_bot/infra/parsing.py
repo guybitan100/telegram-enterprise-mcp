@@ -12,7 +12,7 @@ NAME_MAX = 22  # same limits as the game page
 MOTHER_MAX = 14
 _DATE = re.compile(r"^\s*(\d{1,2})\s*[./\-]\s*(\d{1,2})\s*[./\-]\s*(\d{4})\s*$")
 _NAME = re.compile(r"^[A-Za-zא-ת][A-Za-zא-ת'\"׳״\- ]*$")
-# "משה כהן בן רחל 3.5.1990" — the format TikTok comments use.
+# "משה בן רחל 3.5.1990" — the format TikTok comments use.
 _ONE_LINE = re.compile(
     r"^\s*(?P<name>.+)\s+(?P<rel>בן|בת)\s+(?P<mother>.+?)\s+(?P<dob>\d{1,2}\s*[./\-]\s*\d{1,2}\s*[./\-]\s*\d{4})\s*$"
 )

@@ -147,7 +147,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
     async def test_step_by_step_questions_then_teaser(self):
         await self.answer_questions()
         texts = self.texts()
-        self.assertTrue(texts[1].startswith("1/4"))
+        self.assertEqual(texts[1], "1/4 · מה השם הפרטי?")
         self.assertIn("2/4", texts[2])
         self.assertIn("3/4 · בן או בת רחל", texts[3])
         self.assertIn("4/4", texts[4])

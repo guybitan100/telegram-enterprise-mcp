@@ -21,6 +21,7 @@ from aiogram.methods import (  # noqa: E402
     AnswerPreCheckoutQuery,
     RefundStarPayment,
     SendChatAction,
+    SendDocument,
     SendInvoice,
     SendMediaGroup,
     SendMessage,
@@ -53,7 +54,7 @@ class FakeSession(BaseSession):
 
     async def make_request(self, bot, method, timeout=None):
         self.calls.append(method)
-        if isinstance(method, (SendMessage, SendInvoice)):
+        if isinstance(method, (SendMessage, SendInvoice, SendDocument)):
             if self.fail_messages and isinstance(method, SendMessage):
                 self.fail_messages -= 1
                 raise RuntimeError("telegram down")
@@ -247,6 +248,12 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn(expected, album[0].caption)
         self.assertLessEqual(len(album[0].caption), 1024)
         self.assertIsNone(album[1].caption)
+
+        # The whole map is attached as a one-page PDF.
+        document = self.session.of(SendDocument)[-1].document
+        self.assertEqual(document.filename, "מפת הנשמה - משה כהן.pdf")
+        self.assertTrue(document.data.startswith(b"%PDF"))
+
         self.assertTrue(self.session.of(SendChatAction))
         self.assertIsNotNone(self.session.of(SendMessage)[-1].reply_markup)
 
@@ -275,6 +282,18 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         before = len(self.texts())
         await self.feed(callback_update(row.callback_data, uid=99))
         self.assertEqual(len(self.texts()), before)
+
+    async def test_pdf_failure_does_not_block_reading(self):
+        original = app.render_pdf
+        app.render_pdf = lambda reading: (_ for _ in ()).throw(OSError("no pango"))
+        try:
+            await self.feed(text_update("משה בן רחל 3.5.1990", uid=1))
+            await self.feed(callback_update("pay", uid=1))
+        finally:
+            app.render_pdf = original
+        self.assertFalse(self.session.of(SendDocument))
+        self.assertFalse(self.session.of(RefundStarPayment))
+        self.assertIn("לשם הנאה והשראה בלבד", self.texts()[-1])
 
     async def test_failed_delivery_refunds(self):
         await self.answer_questions()
@@ -331,6 +350,15 @@ class ReadingTest(unittest.TestCase):
         r = make_reading("אבי", "רחל", date(1985, 10, 1), False, FIXED_TODAY)
         self.assertEqual(r.parasha.name, "בראשית")
         self.assertEqual(r.parasha.holiday, "סוכות")
+
+    def test_pdf_fits_one_page_for_longest_names(self):
+        from weasyprint import HTML
+
+        from infra.pdf import ASSETS, _html
+
+        r = make_reading("שששששששששש ששששששששששש", "שששששששששששששש", date(1985, 10, 1), True, FIXED_TODAY)
+        document = HTML(string=_html(r), base_url=str(ASSETS)).render()
+        self.assertEqual(len(document.pages), 1)
 
     def test_all_card_images_exist(self):
         for i in range(22):

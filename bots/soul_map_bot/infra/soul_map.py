@@ -159,6 +159,10 @@ TAROT = [
 ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
          "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"]
 POSITIONS = ["עבר", "הווה", "עתיד"]
+# Israel's Mifal HaPais Lotto: 6 numbers from 1–37 plus a strong number from 1–7.
+LOTTO_MAX = 37
+LOTTO_PICKS = 6
+LOTTO_STRONG_MAX = 7
 FOOTER = "לשם הנאה והשראה בלבד ✦"
 
 _GENDER = re.compile(r"\[([^|\]]*)\|([^\]]*)\]")
@@ -331,6 +335,8 @@ class Reading:
     personal_year: int
     personal_month: int
     cards: list[TarotCard] = field(default_factory=list)
+    lotto: list[int] = field(default_factory=list)
+    lotto_strong: int = 0
 
     @property
     def has_kabbalah(self) -> bool:
@@ -357,7 +363,8 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
     sign = sign_of(m, d)
     heb_date, heb_month, mazal, parasha = hebrew_calendar(dob)
 
-    rand = _mulberry32(_js_hash(f"{name}{mother}{y}{m}{d}{_js_date_string(today)}"))
+    seed = f"{name}{mother}{y}{m}{d}{_js_date_string(today)}"
+    rand = _mulberry32(_js_hash(seed))
     pick = lambda items: items[int(rand() * len(items))]  # noqa: E731
 
     first = name.split(" ")[0]
@@ -379,6 +386,13 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
     personal_year = reduce_number(reduce_number(d) + reduce_number(m) + reduce_number(today.year))
     personal_month = reduce_number(personal_year + today.month)
     has_hebrew = bool(_HEB_LETTER.search(name))
+    # Lucky Lotto numbers use their own stream, so the game's reading stays identical.
+    lotto_rand = _mulberry32(_js_hash(seed + "lotto"))
+    balls = list(range(1, LOTTO_MAX + 1))
+    lotto = []
+    for _ in range(LOTTO_PICKS):
+        lotto.append(balls.pop(int(lotto_rand() * len(balls))))
+    lotto_strong = int(lotto_rand() * LOTTO_STRONG_MAX) + 1
 
     return Reading(
         name=name, mother=mother, female=female, dob=dob, today=today,
@@ -395,4 +409,6 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
             TarotCard(c, POSITIONS[i], TAROT[c][0], ROMAN[c], TAROT[c][1], TAROT[c][2])
             for i, c in enumerate(deck[:3])
         ],
+        lotto=sorted(lotto),
+        lotto_strong=lotto_strong,
     )

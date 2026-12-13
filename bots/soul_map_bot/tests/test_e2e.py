@@ -7,7 +7,7 @@ Bot API call instead of reaching Telegram. No .env, network or payments needed.
 import os
 import tempfile
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 os.environ["BOT_TOKEN"] = "123456789:offline-test-token"
 os.environ["ADMIN_ID"] = "1"
@@ -228,10 +228,10 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         before = len(self.texts())
         await self.feed(paid_update(payload))
         sections = self.texts()[before:]
-        self.assertEqual(len(sections), 6)
+        self.assertEqual(len(sections), 7)
         joined = "\n".join(sections)
         for expected in ("פרשת הלידה: אחרי מות-קדושים", "באהבה:", "גימטריה של משה = 345",
-                         "נתיב החיים <b>9</b>", "לשם הנאה והשראה בלבד"):
+                         "נתיב החיים <b>9</b>", "מספר חזק:", "לשם הנאה והשראה בלבד"):
             self.assertIn(expected, joined)
 
         # The three tarot cards arrive as one album of real card images.
@@ -270,7 +270,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         app.store = Store(os.path.join(self.tmp.name, "fresh.db"), "offline-secret")
         before = len(self.texts())
         await self.feed(paid_update(payload, charge="c4"))
-        self.assertEqual(len(self.texts()) - before, 6)
+        self.assertEqual(len(self.texts()) - before, 7)
 
         # The paid map is listed under /mine and opens again.
         await self.feed(text_update("/mine"))
@@ -278,7 +278,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row.text, "משה כהן בן רחל")
         before = len(self.texts())
         await self.feed(callback_update(row.callback_data))
-        self.assertEqual(len(self.texts()) - before, 6)
+        self.assertEqual(len(self.texts()) - before, 7)
         before = len(self.texts())
         await self.feed(callback_update(row.callback_data, uid=99))
         self.assertEqual(len(self.texts()), before)
@@ -365,6 +365,18 @@ class ReadingTest(unittest.TestCase):
             path = app.TAROT_DIR / f"{i:02d}.png"
             self.assertTrue(path.is_file(), path)
             self.assertEqual(path.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+
+    def test_lotto_numbers_follow_the_rules(self):
+        for offset in range(200):
+            r = make_reading("דנה", "לאה", date(1995, 1, 1), True, FIXED_TODAY + timedelta(days=offset))
+            self.assertEqual(len(r.lotto), 6)
+            self.assertEqual(len(set(r.lotto)), 6)
+            self.assertEqual(r.lotto, sorted(r.lotto))
+            self.assertTrue(all(1 <= n <= 37 for n in r.lotto))
+            self.assertTrue(1 <= r.lotto_strong <= 7)
+        a = make_reading("דנה", "לאה", date(1995, 1, 1), True, FIXED_TODAY)
+        b = make_reading("דנה", "לאה", date(1995, 1, 1), True, FIXED_TODAY)
+        self.assertEqual((a.lotto, a.lotto_strong), (b.lotto, b.lotto_strong))
 
     def test_numbers(self):
         self.assertEqual(gematria("משה"), 345)

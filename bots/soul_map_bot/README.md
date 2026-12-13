@@ -16,7 +16,8 @@ the full content. Entertainment only; never presented as a real prediction.
 3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 5 per
    reading). After payment the bot reveals the reading section by section:
    identity card, sign and daily forecast, birth parasha (Israel schedule),
-   gematria and name number, numerology, and three tarot cards sent as an
+   gematria and name number, numerology, lucky Lotto numbers (6 of 1–37 plus
+   a strong number of 1–7, the Mifal HaPais form), and three tarot cards sent as an
    album of card images, then the whole map as a one-page PDF.
 4. `/mine` lists the user's paid maps; reopening one shows that day's forecast.
 

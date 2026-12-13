@@ -32,6 +32,7 @@ def teaser(r: Reading) -> str:
         "📜 פרשת הלידה והמסר שלה\n"
         "א גימטריה ומספר השם\n"
         "# נומרולוגיה: נתיב החיים, שנה וחודש אישיים\n"
+        "🎱 מספרי מזל ללוטו: 6 מספרים ומספר חזק\n"
         "🃏 פתיחה ב־3 קלפי טארוט: עבר, הווה ועתיד"
     )
 
@@ -86,6 +87,17 @@ def numerology_section(r: Reading) -> str:
     ])
 
 
+def lotto_section(r: Reading) -> str:
+    numbers = " · ".join(f"<b>{n}</b>" for n in r.lotto)
+    return (
+        "🎱 <b>מספרי המזל שלך ללוטו</b>\n"
+        f"{numbers}\n"
+        f"מספר חזק: <b>{r.lotto_strong}</b>\n"
+        "<i>6 מספרים מ־1 עד 37 ומספר חזק מ־1 עד 7, לפי טופס הלוטו של מפעל הפיס. "
+        "המספרים מתחלפים כל יום. אין בהם הבטחה לזכייה.</i>"
+    )
+
+
 def tarot_section(r: Reading) -> str:
     """Caption for the three card images (Telegram allows up to 1024 characters)."""
     lines = ["🃏 <b>פתיחה בקלפים</b>"]
@@ -106,5 +118,6 @@ def full_reading(r: Reading) -> list[str]:
         parasha_section(r),
         kabbalah_section(r),
         numerology_section(r),
+        lotto_section(r),
     ]
     return [s for s in sections if s]

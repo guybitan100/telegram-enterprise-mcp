@@ -134,8 +134,8 @@ def _html(r: Reading, pad1: float = 0, pad2: float = 0) -> str:
       f"<small>המספר הקבלי (מסומן): {lotto_factor(r)} → <b>{r.lotto_key}</b>, והוא גם הפקטור של ההגרלה<br>"
       "6 מספרים מ־1 עד 37 ומספר חזק מ־1 עד 7, לפי טופס הלוטו של מפעל הפיס. "
       "המספרים מתחלפים כל יום. אין בהם הבטחה לזכייה.</small>")}
-{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>'
-      f'<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>')}
+{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>')}
+<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>
 </div>
 </body></html>"""
 

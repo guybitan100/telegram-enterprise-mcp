@@ -331,6 +331,53 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         await self.feed(text_update("/stats", uid=1))
         self.assertIn("מפות ששולמו: 0", self.texts()[-1])
 
+    async def test_admin_coupon_gives_one_free_reading_per_user(self):
+        await self.feed(text_update("/coupon 3", uid=1))
+        created = self.texts()[-1]
+        self.assertIn("15.12.2026", created)
+        code = created.split("<code>")[1].split("</code>")[0]
+        self.assertTrue(code.startswith("MAZAL-"))
+        # Non-admins cannot create codes.
+        before = len(self.texts())
+        await self.feed(text_update("/coupon"))
+        self.assertEqual(len(self.texts()), before)
+
+        await self.answer_questions()
+        await self.feed(callback_update("coupon"))
+        await self.feed(text_update("MAZAL-AAAAAAAAA"))
+        self.assertIn("הקוד לא תקין", self.texts()[-1])
+        await self.feed(callback_update("coupon"))
+        before = len(self.texts())
+        await self.feed(text_update(code.lower()))
+        self.assertIn("הקופון התקבל", self.texts()[before])
+        self.assertIn("לשם הנאה והשראה בלבד", self.texts()[-1])
+        self.assertFalse(self.session.of(SendInvoice))
+
+        # The same user cannot reuse it; another user can.
+        await self.answer_questions()
+        await self.feed(callback_update("coupon"))
+        await self.feed(text_update(code))
+        self.assertIn("כבר השתמשת", self.texts()[-1])
+        await self.feed(text_update("דנה בת לאה 1.1.1995", uid=77))
+        await self.feed(callback_update("coupon", uid=77))
+        await self.feed(text_update(code, uid=77))
+        self.assertIn("לשם הנאה והשראה בלבד", self.texts()[-1])
+
+        # Coupon maps show in /mine, and /stats counts them apart from paid ones.
+        await self.feed(text_update("/mine"))
+        self.assertEqual(self.session.of(SendMessage)[-1].reply_markup.inline_keyboard[0][0].text, "משה כהן בן רחל")
+        await self.feed(text_update("/stats", uid=1))
+        self.assertIn("מפות ששולמו: 0", self.texts()[-1])
+        self.assertIn("מפות בקופון: 2", self.texts()[-1])
+
+    async def test_coupon_expires(self):
+        code, _ = app.coupons.create(FIXED_TODAY, 1)
+        app.today = lambda: date(2026, 12, 14)
+        await self.answer_questions()
+        await self.feed(callback_update("coupon"))
+        await self.feed(text_update(code))
+        self.assertIn("פג תוקף", self.texts()[-1])
+
     async def test_pay_without_details_restarts(self):
         await self.feed(callback_update("pay"))
         self.assertFalse(self.session.of(SendInvoice))

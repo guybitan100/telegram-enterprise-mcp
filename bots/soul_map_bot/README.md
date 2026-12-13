@@ -26,6 +26,13 @@ The configured `ADMIN_ID` unlocks readings for free (handy for recording
 TikTok videos) and can use `/stats` for paid counts and total Stars.
 `/paysupport`, `/new`, `/cancel` and `/help` are also available.
 
+**Coupons.** The admin sends `/coupon` (valid 7 days) or `/coupon 30` (1–365
+days) in a private chat to get a free-reading code like `MAZAL-ALAKGUYU7`.
+Users tap **🎟 יש לי קוד קופון** on the preview and send the code. A code works
+once per user until it expires. Codes are signed with the bot token, so they
+survive restarts and rotating the token invalidates them. `/stats` counts
+coupon readings separately.
+
 ## Run
 
 Install Python 3.11+ and Pango for the PDF (`brew install pango` on a Mac),
@@ -91,6 +98,7 @@ conflict. Stop the local copy before starting the server one.
 - `infra/pdf.py`: the one-page PDF (WeasyPrint), with the bundled Suez One
   and Assistant fonts in `assets/fonts/` (SIL Open Font License).
 - `infra/parsing.py`: validation of names, dates and the one-line format.
+- `infra/coupons.py`: signed coupon codes with a built-in expiry day.
 - `infra/store.py`: HMAC-signed invoice payloads, XTR checks, and the SQLite
   record of paid readings (one row per Telegram charge id).
 - `infra/bot.py`: aiogram handlers and the question flow.

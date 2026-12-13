@@ -13,7 +13,7 @@ def identity_card(r: Reading) -> str:
     )
     born = gendered("[נולד|נולדה]", r.female)
     return (
-        "✦ <b>מפת הנשמה</b> ✦\n\n"
+        "✦ <b>מפת המזל</b> ✦\n\n"
         f"🪪 <b>{escape(r.name)}</b> {escape(r.son_of)}\n"
         f"גיל {r.age} · {birthday}\n"
         f"{born} ב{escape(r.hebrew_date)} · {r.dob.day}.{r.dob.month}.{r.dob.year}"

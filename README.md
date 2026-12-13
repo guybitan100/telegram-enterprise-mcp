@@ -12,7 +12,7 @@ Tests: `pip install pytest` then `python -m pytest -q`.
 
 ## Bots
 - `bots/nova_isr_music_bot`: music previews and full tracks for Telegram Stars.
-- `bots/soul_map_bot`: "מפת הנשמה" Hebrew reading bot; step-by-step questions, 5 Stars per reading.
+- `bots/soul_map_bot`: "מפת המזל" Hebrew reading bot; step-by-step questions, 5 Stars per reading.
 
 ## Safety and limitations
 Writes require both environment enablement and execute=true. This is not human approval; configure client approvals and restrict access. Use exact chat allowlist; prefer numeric IDs. Refunds have separate enablement and apply to supported bot invoice payments, not arbitrary channel purchases. Bot balance is not channel revenue. File IDs must already be available to this bot. No automatic write retries because outcomes may be ambiguous. Audit logging is minimal; configure HTTP library logging carefully to avoid token leakage. Invoice creation alone does not fulfill orders: do not enable invoice sales before implementing pre_checkout_query handling (within 10 seconds), successful_payment verification, durable idempotency and delivery. No user-account scraping or arbitrary history access. No remote endpoint exposed.

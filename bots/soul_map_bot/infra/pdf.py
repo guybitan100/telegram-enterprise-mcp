@@ -66,7 +66,7 @@ def _html(r: Reading) -> str:
     )
     return f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <style>{CSS}</style></head><body>
-<h1>✦ מפת הנשמה ✦</h1>
+<h1>✦ מפת המזל ✦</h1>
 <div class="capsule">{escape(r.name)} <span>{escape(r.son_of)}</span></div>
 <div class="meta">גיל {r.age} · {birthday}<br>{born} ב{escape(r.hebrew_date)} · {r.dob.day}.{r.dob.month}.{r.dob.year}</div>
 <div class="sec"><h2>{symbol} המזל והתחזית</h2>
@@ -95,4 +95,4 @@ def render_pdf(r: Reading) -> bytes:
 
 
 def pdf_filename(r: Reading) -> str:
-    return f"מפת הנשמה - {r.name}.pdf"
+    return f"מפת המזל - {r.name}.pdf"

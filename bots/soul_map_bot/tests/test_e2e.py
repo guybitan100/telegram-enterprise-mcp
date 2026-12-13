@@ -149,7 +149,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
     async def test_start_shows_welcome_with_price(self):
         await self.feed(text_update("/start"))
         welcome = self.texts()[-1]
-        self.assertIn("מפת הנשמה", welcome)
+        self.assertIn("מפת המזל", welcome)
         self.assertIn("5 ⭐", welcome)
 
     async def test_step_by_step_questions_then_teaser(self):
@@ -251,7 +251,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
 
         # The whole map is attached as a one-page PDF.
         document = self.session.of(SendDocument)[-1].document
-        self.assertEqual(document.filename, "מפת הנשמה - משה כהן.pdf")
+        self.assertEqual(document.filename, "מפת המזל - משה כהן.pdf")
         self.assertTrue(document.data.startswith(b"%PDF"))
 
         self.assertTrue(self.session.of(SendChatAction))

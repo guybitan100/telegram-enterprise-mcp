@@ -8,15 +8,16 @@ the full content. Entertainment only; never presented as a real prediction.
 ## Flow
 
 1. `/start` shows the welcome and the price. **✨ לגלות את מפת הנשמה** starts
-   four questions: full name, mother's name, בן/בת (buttons) and Gregorian
+   four questions: first name (no family name needed), mother's name, בן/בת (buttons) and Gregorian
    birth date (`3.5.1990`). Users can also send everything in one line, the way
-   TikTok comments look: `משה כהן בן רחל 3.5.1990`.
+   TikTok comments look: `משה בן רחל 3.5.1990`.
 2. The bot replies with a free preview (name, age, Hebrew birth date, sign) and
    a **⭐ פתיחת המפה המלאה** button.
 3. The button sends a Telegram Stars invoice (`PRICE_STARS`, default 5 per
    reading). After payment the bot reveals the reading section by section:
    identity card, sign and daily forecast, birth parasha (Israel schedule),
-   gematria and name number, numerology, and three tarot cards.
+   gematria and name number, numerology, and three tarot cards sent as an
+   album of card images.
 4. `/mine` lists the user's paid maps; reopening one shows that day's forecast.
 
 The configured `ADMIN_ID` unlocks readings for free (handy for recording
@@ -88,6 +89,10 @@ conflict. Stop the local copy before starting the server one.
 - `infra/store.py`: HMAC-signed invoice payloads, XTR checks, and the SQLite
   record of paid readings (one row per Telegram charge id).
 - `infra/bot.py`: aiogram handlers and the question flow.
+- `assets/tarot/`: the 22 Major Arcana card images, rendered from the
+  game page's own card art. Re-render after changing the art with
+  `node tools/render_tarot.mjs <path to soul-map-game>/assets/game.html`
+  (needs Node and Playwright).
 
 ## Tests
 

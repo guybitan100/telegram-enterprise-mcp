@@ -22,6 +22,7 @@ from aiogram.methods import (  # noqa: E402
     RefundStarPayment,
     SendChatAction,
     SendInvoice,
+    SendMediaGroup,
     SendMessage,
 )
 from aiogram.types import (  # noqa: E402
@@ -62,6 +63,12 @@ class FakeSession(BaseSession):
                 chat=Chat(id=method.chat_id, type="private"),
                 text=getattr(method, "text", None),
             )
+        if isinstance(method, SendMediaGroup):
+            return [
+                Message(message_id=len(self.calls) * 10 + i, date=datetime.now(timezone.utc),
+                        chat=Chat(id=method.chat_id, type="private"))
+                for i, _ in enumerate(method.media)
+            ]
         return True
 
     async def close(self):
@@ -147,7 +154,7 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
     async def test_step_by_step_questions_then_teaser(self):
         await self.answer_questions()
         texts = self.texts()
-        self.assertTrue(texts[1].startswith("1/4"))
+        self.assertEqual(texts[1], "1/4 · מה השם הפרטי?")
         self.assertIn("2/4", texts[2])
         self.assertIn("3/4 · בן או בת רחל", texts[3])
         self.assertIn("4/4", texts[4])
@@ -223,8 +230,23 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(sections), 6)
         joined = "\n".join(sections)
         for expected in ("פרשת הלידה: אחרי מות-קדושים", "באהבה:", "גימטריה של משה = 345",
-                         "נתיב החיים <b>9</b>", "עבר —", "הווה —", "עתיד —", "לשם הנאה והשראה בלבד"):
+                         "נתיב החיים <b>9</b>", "לשם הנאה והשראה בלבד"):
             self.assertIn(expected, joined)
+
+        # The three tarot cards arrive as one album of real card images.
+        album = self.session.of(SendMediaGroup)[-1].media
+        self.assertEqual(len(album), 3)
+        reading = app.make_reading("משה כהן", "רחל", date(1990, 5, 3), False, FIXED_TODAY)
+        self.assertEqual(
+            [m.media.path for m in album],
+            [app.TAROT_DIR / f"{c.index:02d}.png" for c in reading.cards],
+        )
+        for m in album:
+            self.assertTrue(m.media.path.is_file())
+        for expected in ("עבר —", "הווה —", "עתיד —"):
+            self.assertIn(expected, album[0].caption)
+        self.assertLessEqual(len(album[0].caption), 1024)
+        self.assertIsNone(album[1].caption)
         self.assertTrue(self.session.of(SendChatAction))
         self.assertIsNotNone(self.session.of(SendMessage)[-1].reply_markup)
 
@@ -309,6 +331,12 @@ class ReadingTest(unittest.TestCase):
         r = make_reading("אבי", "רחל", date(1985, 10, 1), False, FIXED_TODAY)
         self.assertEqual(r.parasha.name, "בראשית")
         self.assertEqual(r.parasha.holiday, "סוכות")
+
+    def test_all_card_images_exist(self):
+        for i in range(22):
+            path = app.TAROT_DIR / f"{i:02d}.png"
+            self.assertTrue(path.is_file(), path)
+            self.assertEqual(path.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
     def test_numbers(self):
         self.assertEqual(gematria("משה"), 345)

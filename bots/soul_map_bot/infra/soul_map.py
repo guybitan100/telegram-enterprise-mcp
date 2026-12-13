@@ -290,6 +290,7 @@ def hebrew_calendar(dob: date) -> tuple[str, str, str | None, Parasha | None]:
 
 @dataclass
 class TarotCard:
+    index: int
     position: str
     name: str
     numeral: str
@@ -391,7 +392,7 @@ def make_reading(name: str, mother: str, dob: date, female: bool, today: date) -
         birthday_number=birthday, birthday_meaning=meaning(birthday),
         personal_year=personal_year, personal_month=personal_month,
         cards=[
-            TarotCard(POSITIONS[i], TAROT[c][0], ROMAN[c], TAROT[c][1], TAROT[c][2])
+            TarotCard(c, POSITIONS[i], TAROT[c][0], ROMAN[c], TAROT[c][1], TAROT[c][2])
             for i, c in enumerate(deck[:3])
         ],
     )

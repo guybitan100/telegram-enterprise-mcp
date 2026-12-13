@@ -413,14 +413,14 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(r.parasha.name, "בראשית")
         self.assertEqual(r.parasha.holiday, "סוכות")
 
-    def test_pdf_fits_one_page_for_longest_names(self):
+    def test_pdf_fits_two_pages_for_longest_names(self):
         from weasyprint import HTML
 
         from infra.pdf import ASSETS, _html
 
         r = make_reading("שששששששששש ששששששששששש", "שששששששששששששש", date(1985, 10, 1), True, FIXED_TODAY)
         document = HTML(string=_html(r), base_url=str(ASSETS)).render()
-        self.assertEqual(len(document.pages), 1)
+        self.assertEqual(len(document.pages), 2)
 
     def test_all_card_images_exist(self):
         for i in range(22):

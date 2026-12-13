@@ -1,4 +1,4 @@
-"""PDF version of a soul-map reading: one A4 page in the game's night-sky style."""
+"""PDF version of a soul-map reading: two A4 pages of stacked, gold-framed boxes."""
 
 from __future__ import annotations
 
@@ -13,45 +13,61 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 CSS = """
 @font-face { font-family: 'Suez One'; src: url('fonts/SuezOne-Regular.ttf'); }
 @font-face { font-family: 'Assistant'; src: url('fonts/Assistant-Variable.ttf'); }
-@page { size: A4; margin: 0; background: #100c2e; }
+@page { size: A4; margin: 0; background: #2a1d5c; }
 * { box-sizing: border-box; }
-body { margin: 0; padding: 9mm 14mm 4mm; direction: rtl; color: #f6f1ff;
-       font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 10.5pt; line-height: 1.35; }
-h1 { font-family: 'Suez One', serif; color: #f5c556; text-align: center; font-size: 24pt;
-     margin: 0 0 2mm; font-weight: normal; }
-.capsule { display: table; margin: 0 auto 4mm; border: 1.5px solid #f5c556; border-radius: 12mm;
-           background: #2a2070; border-top-color: #ffe08a;
+body { margin: 0; padding: 9mm 14mm 4mm; direction: rtl; color: #f6f1ff; text-align: center;
+       font-family: 'Assistant', 'DejaVu Sans', sans-serif; font-size: 13pt; line-height: 1.35; }
+h1 { font-family: 'Suez One', serif; color: #f5c556; font-size: 24pt; margin: 0 0 2mm; font-weight: normal; }
+.capsule { display: table; margin: 0 auto 3mm; border: 1.5px solid #f5c556; border-radius: 12mm;
+           background: #3a2a80; border-top-color: #ffe08a;
            box-shadow: 0 1.4mm 0 #a87a1e, 0 2.4mm 0 #4a360c;
-           padding: 1.5mm 8mm 2mm; text-align: center;
-           font-family: 'Suez One', serif; font-size: 17pt; color: #f5c556; }
-.capsule .nm { font-size: 26pt; line-height: 1.15; }
-.capsule .of { color: #f6f1ff; font-size: 13pt; line-height: 1.2; }
-.meta { text-align: center; color: #bdb3e0; margin-bottom: 4mm; }
-.sec { background: #1c1747; border: 1px solid #3a3175; border-radius: 4mm; padding: 2.5mm 5mm;
-       margin-bottom: 2.5mm; page-break-inside: avoid; }
-h2 { font-family: 'Suez One', serif; font-weight: normal; color: #f5c556; font-size: 13pt; margin: 0 0 1mm; }
+           padding: 1.5mm 9mm 2mm; font-family: 'Suez One', serif; color: #f5c556; }
+.capsule .nm { font-size: 28pt; line-height: 1.15; }
+.capsule .of { color: #f6f1ff; font-size: 15pt; line-height: 1.2; }
+.meta { color: #f6f1ff; font-weight: 700; font-size: 14pt; margin-bottom: 3.5mm; line-height: 1.4; }
+.meta span { color: #f5c556; }
+.box { background: #241a52; border: 1.5px solid #c9a24a; border-top-color: #ffe08a; border-radius: 4mm;
+       box-shadow: 0 1mm 0 #140e33; padding: 2.5mm 6mm 3mm; margin-bottom: 3mm; page-break-inside: avoid; }
+h2 { font-family: 'Suez One', serif; font-weight: normal; color: #f5c556; font-size: 16pt;
+     margin: 0 0 1.5mm; }
+.hero { position: relative; background: #33246e; border-width: 2px; padding: 3mm 6mm 3.5mm; }
+.hero .lbl { color: #d8cdf5; font-size: 12pt; }
+.hero .sign { font-family: 'Suez One', serif; color: #f5c556; font-size: 40pt; line-height: 1.1;
+              box-shadow: none; }
+.hero .traits { font-weight: 700; font-size: 15pt; }
+.hero .heb { color: #d8cdf5; font-size: 12pt; }
+.hero .sym { position: absolute; left: 7mm; top: 9mm; width: 20mm; height: 20mm; border-radius: 50%;
+             border: 1.5px solid #c9a24a; box-shadow: 0 0 0 1.5mm #33246e, 0 0 0 2.2mm #8a6a2a;
+             color: #f5c556; font-size: 26pt; line-height: 20mm; }
+.strip { background: #3d2468; border: 1.5px solid #c9a24a; border-radius: 3mm; padding: 1.5mm 4mm;
+         margin-bottom: 3mm; font-family: 'Suez One', serif; color: #f5c556; font-size: 15pt; }
+.strip i { font-style: normal; color: #f6f1ff; margin: 0 3mm; }
 b { color: #f5c556; }
-.row { display: flex; gap: 4mm; }
-.row .sec { flex: 1; }
-.cards { text-align: center; margin-top: 1mm; }
-.card { display: inline-block; vertical-align: top; width: 17%; margin: 0 2.5mm; text-align: center; }
-.card .pos { color: #ff7aa2; font-weight: 700; }
-.card img { width: 75%; border-radius: 3mm; }
-.card p { margin: 1mm 0 0; font-size: 9.5pt; }
-.calc { direction: ltr; unicode-bidi: bidi-override; text-align: right; color: #bdb3e0; font-size: 9pt; }
-.balls { display: inline-flex; gap: 2.5mm; margin: 0 0 0 4mm; vertical-align: middle; }
-.ball { position: relative; width: 9mm; height: 9mm; border-radius: 50%; color: #2a1a00;
+.tip { background: #4a2a6e; border-color: #e8b84e; }
+.page2 { page-break-before: always; }
+.cards { margin-top: 1mm; }
+.card { display: inline-block; vertical-align: top; width: 30%; margin: 0 1.5mm; }
+.card .pos { color: #ff9ab8; font-weight: 700; }
+.card img { width: 62%; border-radius: 3mm; }
+.card p { margin: 1mm 0 0; font-size: 11.5pt; line-height: 1.3; }
+.calc { direction: ltr; unicode-bidi: bidi-override; color: #d8cdf5; font-size: 11pt; }
+.balls { display: inline-flex; gap: 3mm; margin: 1mm 0 2mm; }
+.ball { position: relative; width: 11mm; height: 11mm; border-radius: 50%; color: #2a1a00;
         background: #f5c556; box-shadow: 0 0.9mm 0 #a87a1e, 0 1.6mm 0 #4a360c;
-        font-weight: 700; font-size: 12pt; text-align: center; line-height: 9mm; }
-.ball::before { content: ""; position: absolute; top: 1.1mm; left: 1.8mm; width: 3mm; height: 1.8mm;
+        font-weight: 700; font-size: 15pt; line-height: 11mm; }
+.ball::before { content: ""; position: absolute; top: 1.3mm; left: 2.2mm; width: 3.6mm; height: 2.1mm;
         border-radius: 50%; background: #fff3c4; }
 .ball.key { box-shadow: 0 0 0 1.1mm #7fd8ff, 0 2mm 0 #4a360c; }
 .ball.strong { margin-right: 4mm; color: #3a0016; background: #ff7aa2;
         box-shadow: 0 0.9mm 0 #b8456a, 0 1.6mm 0 #5a1530; }
 .ball.strong::before { background: #ffd6e2; }
-.lotto small { color: #bdb3e0; }
-.foot { text-align: center; color: #bdb3e0; margin-top: 1mm; font-size: 9.5pt; }
+small { color: #d8cdf5; font-size: 11.5pt; }
+.foot { color: #d8cdf5; margin-top: 2mm; font-size: 11pt; }
 """
+
+
+def _box(title: str, body: str, cls: str = "") -> str:
+    return f'<div class="box {cls}"><h2>{title}</h2>{body}</div>'
 
 
 def _html(r: Reading) -> str:
@@ -59,10 +75,10 @@ def _html(r: Reading) -> str:
     born = gendered("[נולד|נולדה]", r.female)
     birthday = (f"עוד {r.days_to_birthday} ימים ליום ההולדת"
                 if r.days_to_birthday else "מזל טוב! היום יום ההולדת")
-    mazal_heb = (f"<br>במזלות העבריים: חודש {escape(r.hebrew_month)} — מזל {r.hebrew_mazal}"
+    mazal_heb = (f'<div class="heb">במזלות העבריים: חודש {escape(r.hebrew_month)}, מזל {r.hebrew_mazal}</div>'
                  if r.hebrew_mazal else "")
     if r.parasha:
-        parasha = f"<b>{escape(r.parasha.name)}</b> — {escape(r.parasha.theme)}"
+        parasha = f"<b>{escape(r.parasha.name)}</b><br>{escape(r.parasha.theme)}"
         if r.parasha.holiday:
             parasha += f"<br><small>(שבת הלידה חלה ב{escape(r.parasha.holiday)})</small>"
     else:
@@ -71,9 +87,9 @@ def _html(r: Reading) -> str:
     if r.has_kabbalah:
         full = (f"<br>גימטריה של {escape(r.name)} = <b>{r.full_gematria}</b>"
                 if r.first_name != r.name else "")
-        kabbalah = (f'<div class="sec"><h2>קבלה ומספרים</h2>'
-                    f"גימטריה של {escape(r.first_name)} = <b>{r.first_gematria}</b>{full}<br>"
-                    f"מספר השם <b>{r.name_number}</b>: {r.name_meaning}</div>")
+        kabbalah = _box("קבלה ומספרים",
+                        f"גימטריה של {escape(r.first_name)} = <b>{r.first_gematria}</b>{full}<br>"
+                        f"מספר השם <b>{r.name_number}</b>: {r.name_meaning}")
     balls = "".join(
         f'<span class="ball{" key" if n == r.lotto_key else ""}">{n}</span>' for n in r.lotto
     )
@@ -86,27 +102,33 @@ def _html(r: Reading) -> str:
 <style>{CSS}</style></head><body>
 <h1>✦ מפת המזל ✦</h1>
 <div class="capsule"><div class="nm">{escape(r.name)}</div><div class="of">{escape(r.son_of)}</div></div>
-<div class="meta">גיל {r.age} · {birthday}<br>{born} ב{escape(r.hebrew_date)} · {r.dob.day}.{r.dob.month}.{r.dob.year}</div>
-<div class="sec"><h2>{symbol} המזל והתחזית</h2>
-מזל <b>{name}</b> — יסוד ה{element} · {traits}{mazal_heb}<br>{r.opening}<br>
-<b>באהבה:</b> {r.love}<br><b>בעבודה:</b> {r.work}<br><b>באנרגיה:</b> {r.energy}<br>
-יום המזל השבוע: יום {r.lucky_day}<br>
-<b>ספירת המזל:</b> {r.sefira_name} (ספירה {r.sefira_number}) — {r.sefira_meaning}</div>
-<div class="row">
-<div class="sec"><h2>פרשת הלידה</h2>{parasha}</div>
-{kabbalah}
-</div>
+<div class="meta">{born} ב{escape(r.hebrew_date)} · {r.dob.day}.{r.dob.month}.{r.dob.year}<br>
+<span>גיל {r.age} · {birthday}</span></div>
+<div class="box hero"><div class="sym">{symbol}\ufe0e</div>
+<div class="lbl">המזל שלך</div><div class="sign">{name}</div>
+<div class="traits">{traits}</div><div class="heb">יסוד ה{element}</div>{mazal_heb}</div>
+<div class="strip">מספר המזל: {r.sefira_number}<i>•</i>ספירה: {r.sefira_name}</div>
+{_box("התחזית שלך", r.opening)}
+{_box("אהבה וזוגיות", r.love)}
+{_box("עבודה וקריירה", r.work)}
+{_box("אנרגיה", r.energy)}
+{_box("ספירת המזל", f"<b>{r.sefira_name}</b>: {r.sefira_meaning}")}
+<div class="box tip"><h2>יום המזל השבוע</h2>יום <b>{r.lucky_day}</b></div>
 
-<div class="sec"><h2>נומרולוגיה</h2>
-נתיב החיים <b>{r.life_path}</b>: {r.life_path_meaning}<div class="calc">{r.life_path_calc}</div>
-יום הלידה <b>{r.birthday_number}</b>: {r.birthday_meaning}<br>
-שנה אישית <b>{r.personal_year}</b>: {PERSONAL_YEAR[r.personal_year]} ·
-חודש אישי <b>{r.personal_month}</b>: {PERSONAL_MONTH[r.personal_month]}</div>
-<div class="sec lotto"><h2>מספרי המזל ללוטו</h2>
-<div class="balls">{balls}<span class="ball strong">{r.lotto_strong}</span></div>
-<small>המספר הקבלי (מסומן): {lotto_factor(r)} → <b>{r.lotto_key}</b> · אין הבטחה לזכייה</small></div>
-<div class="sec"><h2>פתיחה בקלפים</h2><div class="cards">{cards}</div>
-<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div></div>
+<div class="page2">
+{_box("פרשת הלידה", parasha)}
+{kabbalah}
+{_box("נומרולוגיה",
+      f'נתיב החיים <b>{r.life_path}</b>: {r.life_path_meaning}<div class="calc">{r.life_path_calc}</div>'
+      f"יום הלידה <b>{r.birthday_number}</b>: {r.birthday_meaning}<br>"
+      f"שנה אישית <b>{r.personal_year}</b>: {PERSONAL_YEAR[r.personal_year]}<br>"
+      f"חודש אישי <b>{r.personal_month}</b>: {PERSONAL_MONTH[r.personal_month]}")}
+{_box("מספרי המזל ללוטו",
+      f'<div class="balls">{balls}<span class="ball strong">{r.lotto_strong}</span></div><br>'
+      f"<small>המספר הקבלי (מסומן): {lotto_factor(r)} → <b>{r.lotto_key}</b><br>אין הבטחה לזכייה</small>")}
+{_box("פתיחה בקלפים", f'<div class="cards">{cards}</div>')}
+<div class="foot">{FOOTER} · {r.today.day}.{r.today.month}.{r.today.year}</div>
+</div>
 </body></html>"""
 
 

@@ -1,0 +1,17 @@
+# Local secrets and environment
+.env
+
+# Runtime environment and Python cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Generated bot data and media
+data/
+media/
+mp3/
+mp4/
+
+# Local runtime output
+*.log
+*.tmp

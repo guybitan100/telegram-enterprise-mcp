@@ -12,6 +12,7 @@ Tests: `pip install pytest` then `python -m pytest -q`.
 
 ## Bots
 - `bots/nova_isr_music_bot`: music previews and full tracks for Telegram Stars.
+- `bots/nova_isr_movie_bot`: rights-cleared films for Telegram Stars; playable trailers, file_id delivery.
 - `bots/soul_map_bot`: "מפת המזל" Hebrew reading bot; step-by-step questions, 2 Stars per reading.
 
 ## Safety and limitations

@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bot: [nova_isr_music_bot, soul_map_bot]
+        bot: [nova_isr_music_bot, nova_isr_movie_bot, soul_map_bot]
     defaults:
       run:
         working-directory: bots/${{ matrix.bot }}
@@ -50,6 +50,9 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+      - name: Install FFmpeg
+        if: matrix.bot == 'nova_isr_movie_bot'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Compile Python sources
         run: python -m compileall -q bot.py infra tests
       - name: Run offline E2E suite

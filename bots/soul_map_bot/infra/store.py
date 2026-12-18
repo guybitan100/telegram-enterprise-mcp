@@ -18,6 +18,7 @@ from pathlib import Path
 
 from .parsing import Details
 
+
 PAYLOAD_MAX = 128  # Telegram's invoice payload limit, in bytes
 _SIG_LEN = 20
 

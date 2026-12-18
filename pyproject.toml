@@ -1,0 +1,11 @@
+# Lint settings shared by the MCP server and every bot. Run: ruff check .
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["bots/*/.venv", "bots/*/data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+
+[tool.ruff.lint.isort]
+lines-after-imports = 2

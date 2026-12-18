@@ -8,6 +8,7 @@ from datetime import date
 
 from .soul_map import clean_name
 
+
 NAME_MAX = 22  # same limits as the game page
 MOTHER_MAX = 14
 _DATE = re.compile(r"^\s*(\d{1,2})\s*[./\-]\s*(\d{1,2})\s*[./\-]\s*(\d{4}|\d{2})\s*$")

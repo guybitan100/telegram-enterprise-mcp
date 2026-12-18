@@ -6,7 +6,8 @@ from html import escape
 from pathlib import Path
 
 from .presentation import lotto_factor
-from .soul_map import FOOTER, gematria, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gendered
+from .soul_map import FOOTER, PERSONAL_MONTH, PERSONAL_YEAR, Reading, gematria, gendered
+
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 

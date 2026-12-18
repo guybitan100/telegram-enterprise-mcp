@@ -1,28 +1,110 @@
-# Telegram Enterprise MCP v0.1
-Local STDIO MCP starter. Python 3.12 recommended. Create bot with BotFather, grant minimal channel admin permissions. Use only content you own or license.
+# Telegram Enterprise MCP
 
-## Run
-`python -m venv .venv` then `source .venv/bin/activate`, `pip install -r requirements.txt`.
-Export variables from `.env.example` manually (do not commit secrets). Run `python server.py` via an MCP client. Example client config:
-```json
-{"mcpServers":{"telegram":{"command":"/absolute/path/.venv/bin/python","args":["/absolute/path/server.py"],"env":{"TELEGRAM_BOT_TOKEN":"REPLACE_LOCALLY","TELEGRAM_ALLOWED_CHATS":"@my_channel","TELEGRAM_ENABLE_WRITES":"false"}}}}
+A local STDIO [MCP](https://modelcontextprotocol.io/) server that gives an AI
+client guarded access to the Telegram Bot API, plus three Telegram Stars bots
+built in the same repository. Use only content you own or are licensed to
+distribute.
+
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `core.py` | Guarded Bot API client: chat allowlist, dry-run default, no retries |
+| `server.py` | The MCP server and its 14 tools |
+| `tests/` | Offline tests for the MCP server |
+| `bots/nova_isr_music_bot/` | Sells music tracks for Stars with playable 30-second previews |
+| `bots/nova_isr_movie_bot/` | Sells rights-cleared films for Stars with playable trailers |
+| `bots/soul_map_bot/` | "מפת המזל": Hebrew personal reading, unlocked for Stars (also runs 24/7 on GitHub Actions) |
+| `.apm/` | Agent package: agents, skills and repository instructions |
+
+Each bot is self-contained, with its own README, `requirements.txt`,
+`setup.sh`, `.env.example` and offline test suite.
+
+## MCP server
+
+### Setup
+
+Python 3.12 is recommended. Create the bot with @BotFather and give it only
+the channel admin permissions it needs.
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
 ```
-Docker: `docker build -t telegram-mcp .` then `docker run --rm -i --env-file .env telegram-mcp`.
-Tests: `pip install pytest` then `python -m pytest -q`.
 
-## Bots
-- `bots/nova_isr_music_bot`: music previews and full tracks for Telegram Stars.
-- `bots/nova_isr_movie_bot`: rights-cleared films for Telegram Stars; playable trailers, file_id delivery.
-- `bots/soul_map_bot`: "מפת המזל" Hebrew reading bot; step-by-step questions, 2 Stars per reading.
+Configure it through your MCP client (see `.env.example` for every variable):
 
-## Safety and limitations
-Writes require both environment enablement and execute=true. This is not human approval; configure client approvals and restrict access. Use exact chat allowlist; prefer numeric IDs. Refunds have separate enablement and apply to supported bot invoice payments, not arbitrary channel purchases. Bot balance is not channel revenue. File IDs must already be available to this bot. No automatic write retries because outcomes may be ambiguous. Audit logging is minimal; configure HTTP library logging carefully to avoid token leakage. Invoice creation alone does not fulfill orders: do not enable invoice sales before implementing pre_checkout_query handling (within 10 seconds), successful_payment verification, durable idempotency and delivery. No user-account scraping or arbitrary history access. No remote endpoint exposed.
+```json
+{
+  "mcpServers": {
+    "telegram": {
+      "command": "/absolute/path/.venv/bin/python",
+      "args": ["/absolute/path/server.py"],
+      "env": {
+        "TELEGRAM_BOT_TOKEN": "REPLACE_LOCALLY",
+        "TELEGRAM_ALLOWED_CHATS": "@my_channel, -1001234567890",
+        "TELEGRAM_ENABLE_WRITES": "false"
+      }
+    }
+  }
+}
+```
+
+Docker: `docker build -t telegram-mcp .` then
+`docker run --rm -i --env-file .env telegram-mcp`.
+
+### Tools
+
+| Kind | Tools |
+| --- | --- |
+| Read | `bot_info`, `chat_info`, `member_count`, `administrators`, `star_balance`, `transactions` |
+| Write | `send_message`, `edit_message`, `pin_message`, `publish_video`, `publish_paid_media`, `create_invoice`, `create_invite`, `refund` |
+
+Write tools return a dry run (the request they would send) unless
+`TELEGRAM_ENABLE_WRITES=true` **and** the call passes `execute=true`. `refund`
+also needs `TELEGRAM_ENABLE_REFUNDS=true`. Media tools take existing Telegram
+file IDs, never URLs. Text lengths, Star amounts (1–25,000) and pagination are
+validated before anything is sent.
+
+### Safety and limitations
+
+- The write gate is not human approval: configure approvals in your MCP client
+  and restrict who can use it.
+- Every chat-specific call must name a chat in `TELEGRAM_ALLOWED_CHATS`;
+  prefer numeric IDs.
+- Writes are never retried automatically, because a transport failure can hide
+  a write that succeeded.
+- Request logging is kept below the level where HTTP client logs would include
+  the bot token in the URL. Audit logging records method and chat only.
+- Refunds apply to this bot's invoice payments, not arbitrary channel
+  purchases. The bot's Stars balance is not channel revenue.
+- An invoice alone does not fulfil an order: the selling bot must answer
+  `pre_checkout_query` within 10 seconds, verify `successful_payment`, and
+  deliver idempotently. The bots in `bots/` do this.
+- No user-account scraping, arbitrary history access or remote endpoint.
+
+## Development
+
+```bash
+.venv/bin/pip install pytest ruff
+.venv/bin/python -m pytest -q tests        # MCP server
+.venv/bin/ruff check .                     # lint, settings in pyproject.toml
+cd bots/<bot> && .venv/bin/python -m unittest discover -s tests -p 'test_*.py'
+```
+
+CI runs the lint check, the MCP tests, and each bot's suite with its own
+dependencies. No test uses `.env`, live Telegram or real payments.
 
 ## Production roadmap
-1. Durable order and payment service, webhook secret verification, deduplication and fulfillment; support /paysupport.
-2. S3 media ingestion, size validation, local Bot API server for large uploads, scheduler and promotion state.
-3. Remote Streamable HTTP MCP with OAuth, per-principal authorization, approval workflow, immutable audit, rate limits and tenant isolation.
-4. AWS ECS Fargate, ALB, Secrets Manager, DynamoDB, SQS, EventBridge, CloudWatch and Terraform; CI integration and sandbox tests.
-5. ChatGPT connection subject to account/client support for custom remote MCP tools. STDIO is for compatible local clients.
 
-References: https://core.telegram.org/bots/api ; https://core.telegram.org/bots/payments-stars ; https://modelcontextprotocol.io/
+1. Durable order and payment service, webhook secret verification,
+   deduplication and fulfilment.
+2. S3 media ingestion, a local Bot API server for large uploads, scheduling.
+3. Remote Streamable HTTP MCP with OAuth, per-principal authorization, an
+   approval workflow, immutable audit, rate limits and tenant isolation.
+4. AWS deployment (ECS Fargate, Secrets Manager, DynamoDB, SQS, CloudWatch,
+   Terraform) with sandbox integration tests.
+
+References: [Bot API](https://core.telegram.org/bots/api) ·
+[Telegram Stars payments](https://core.telegram.org/bots/payments-stars) ·
+[Model Context Protocol](https://modelcontextprotocol.io/)

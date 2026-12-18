@@ -15,14 +15,15 @@ from aiogram.filters import Command
 from aiogram.types import (
     CallbackQuery,
     FSInputFile,
-    InputPaidMediaVideo,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    InputPaidMediaVideo,
     LabeledPrice,
     Message,
     PaidMediaPurchased,
     PreCheckoutQuery,
 )
+
 from .auth import is_admin_private
 from .config import (
     BOT_TOKEN,
@@ -551,18 +552,30 @@ async def start(message: Message) -> None:
             await send_preview_video(message, row, message.from_user.id)
 
 
-@dp.callback_query(F.data == "purchases")
-async def purchases(query: CallbackQuery) -> None:
-    await query.answer()
+async def send_purchases(message: Message, user_id: int) -> None:
     rows = db.execute(
         "SELECT DISTINCT t.* FROM tracks t JOIN orders o ON t.id=o.track "
         "WHERE o.uid=? AND o.paid=1 ORDER BY t.id DESC",
-        (query.from_user.id,),
+        (user_id,),
     ).fetchall()
+    if not rows:
+        await message.answer("You have no purchased tracks yet. Send /music to hear the previews.")
+        return
     markup = keyboard(
         [(display_title(row["title"])[:45], f"d:{row['id']}") for row in rows]
     )
-    await query.message.answer("Your purchases", reply_markup=markup if rows else None)
+    await message.answer("Your purchases", reply_markup=markup)
+
+
+@dp.message(Command("purchases"))
+async def purchases_command(message: Message) -> None:
+    await send_purchases(message, message.from_user.id)
+
+
+@dp.callback_query(F.data == "purchases")
+async def purchases(query: CallbackQuery) -> None:
+    await query.answer()
+    await send_purchases(query.message, query.from_user.id)
 
 
 @dp.callback_query(F.data.startswith("t:"))
@@ -603,11 +616,13 @@ async def react(query: CallbackQuery) -> None:
             )
         db.commit()
     await query.answer("Reaction updated")
-    row = get_track(track_id)
-    if row:
-        await query.message.edit_reply_markup(
-            reply_markup=preview_keyboard(track_id, query.from_user.id)
-        )
+    # Paid-media posts carry Telegram's own unlock button, so they get reactions
+    # only; playable previews keep their purchase/download button.
+    if getattr(query.message, "paid_media", None):
+        markup = preview_keyboard(track_id, query.from_user.id)
+    else:
+        markup = preview_media_keyboard(track_id, query.from_user.id)
+    await query.message.edit_reply_markup(reply_markup=markup)
 
 
 @dp.callback_query(F.data.startswith("d:"))
@@ -715,15 +730,24 @@ async def support(message: Message) -> None:
 async def admin_menu(message: Message) -> None:
     if is_admin_private(message):
         await message.answer(
-            "Send an MP3 as audio with its title in the caption. It will be published automatically. /stats /balance"
+            "Send an MP3 as audio with its title in the caption. "
+            "It will be published automatically. /stats /balance"
         )
+
+
+def paid_totals() -> tuple[int, int]:
+    """Count paid orders and sum the Stars amounts actually charged."""
+    count, gross = db.execute(
+        "SELECT count(*), COALESCE(SUM(amount), 0) FROM orders WHERE paid=1"
+    ).fetchone()
+    return count, gross
 
 
 @dp.message(Command("stats"))
 async def stats(message: Message) -> None:
     if is_admin_private(message):
-        sales = db.execute("SELECT count(*) FROM orders WHERE paid=1").fetchone()[0]
-        await message.answer(f"Sales: {sales} | Gross: {sales * PRICE_STARS} Stars")
+        sales, gross = paid_totals()
+        await message.answer(f"Sales: {sales} | Gross: {gross} Stars")
 
 
 @dp.message(Command("balance", "revenue"))
@@ -737,12 +761,12 @@ async def balance(message: Message) -> None:
         log.exception("Could not read Telegram Stars balance")
         await message.answer("Could not read the Telegram Stars balance right now.")
         return
-    sales = db.execute("SELECT count(*) FROM orders WHERE paid=1").fetchone()[0]
+    sales, gross = paid_totals()
     await message.answer(
         "Telegram bot balance: "
         f"{star_balance.amount} Stars\n"
         f"Recorded paid orders: {sales}\n"
-        f"Recorded gross at current price: {sales * PRICE_STARS} Stars\n\n"
+        f"Recorded gross: {gross} Stars\n\n"
         "For lifetime proceeds and withdrawal status, open the bot's Monetization / Stars Balance screen in Telegram."
     )
 

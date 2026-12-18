@@ -14,6 +14,7 @@ import hmac
 import re
 from datetime import date, timedelta
 
+
 PREFIX = "MAZAL-"
 _EPOCH = date(2026, 1, 1)
 _SIG_LEN = 6

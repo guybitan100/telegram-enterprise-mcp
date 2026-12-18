@@ -4,8 +4,8 @@ import os
 import sqlite3
 import struct
 import unittest
-from types import SimpleNamespace
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 
@@ -46,7 +46,9 @@ class FakeStartMessage:
         self.protect_content = protect_content
         self.reply_markup = reply_markup
 
-    async def answer_video(self, video, *, duration, width, height, caption, thumbnail, supports_streaming, protect_content, reply_markup):
+    async def answer_video(
+        self, video, *, duration, width, height, caption, thumbnail, supports_streaming, protect_content, reply_markup
+    ):
         self.videos.append(
             {
                 "video": video,
@@ -246,9 +248,21 @@ class StartFlowE2ETests(unittest.TestCase):
         self.assertEqual(app.db.execute("SELECT count(*) FROM reactions").fetchone()[0], 1)
         labels = [button.text for row in query.message.reply_markup.inline_keyboard for button in row]
         self.assertIn("❤️ ✓ 1", labels)
+        # The playable preview keeps its purchase button after a reaction.
+        first = query.message.reply_markup.inline_keyboard[0][0]
+        self.assertEqual(first.callback_data, "b:1")
 
         asyncio.run(app.react(query))
         self.assertEqual(app.db.execute("SELECT count(*) FROM reactions").fetchone()[0], 0)
+
+        # Paid-media posts have Telegram's unlock button, so only reactions.
+        query.message.paid_media = object()
+        asyncio.run(app.react(query))
+        rows = query.message.reply_markup.inline_keyboard
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0][0].callback_data.startswith("react:"))
+        app.db.execute("DELETE FROM reactions")
+        app.db.commit()
 
     def test_reaction_for_missing_track_is_rejected(self):
         class FakeQuery:
@@ -262,6 +276,43 @@ class StartFlowE2ETests(unittest.TestCase):
         asyncio.run(app.react(query))
         self.assertEqual(query.answer_text, "Track unavailable.")
         self.assertEqual(app.db.execute("SELECT count(*) FROM reactions").fetchone()[0], 0)
+
+    def test_purchases_command_lists_owned_tracks(self):
+        message = FakeStartMessage()
+        message.from_user = SimpleNamespace(id=7)
+        asyncio.run(app.purchases_command(message))
+        self.assertIn("no purchased tracks", message.text)
+
+        app.db.execute(
+            "INSERT INTO orders(id, uid, track, amount, paid, charge) VALUES('p7', 7, 1, 50, 1, 'c7')"
+        )
+        app.db.commit()
+        asyncio.run(app.purchases_command(message))
+        self.assertEqual(message.text, "Your purchases")
+        button = message.reply_markup.inline_keyboard[0][0]
+        self.assertEqual((button.text, button.callback_data), ("Aatini Turha Sharrahni", "d:1"))
+
+    def test_stats_sum_the_amounts_actually_paid(self):
+        app.db.execute(
+            "INSERT INTO orders(id, uid, track, amount, paid, charge) VALUES('s8', 8, 2, 70, 1, 'c8')"
+        )
+        app.db.commit()
+        count, gross = app.db.execute(
+            "SELECT count(*), SUM(amount) FROM orders WHERE paid=1"
+        ).fetchone()
+        self.assertEqual(app.paid_totals(), (count, gross))
+
+        class FakeAdminMessage:
+            from_user = SimpleNamespace(id=1)
+            chat = SimpleNamespace(type="private")
+            answers = []
+
+            async def answer(self, text):
+                self.answers.append(text)
+
+        message = FakeAdminMessage()
+        asyncio.run(app.stats(message))
+        self.assertEqual(message.answers[-1], f"Sales: {count} | Gross: {gross} Stars")
 
     def test_catalog_campaigns_and_metadata_are_complete(self):
         catalog = json.loads((BOT_ROOT / "catalog.json").read_text(encoding="utf-8"))

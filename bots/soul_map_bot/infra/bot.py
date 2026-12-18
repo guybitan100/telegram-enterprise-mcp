@@ -6,9 +6,9 @@ date), shows a free preview, and unlocks the full reading for Telegram Stars.
 
 import asyncio
 import logging
+from datetime import date, datetime
 from html import escape
 from urllib.parse import quote
-from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from aiogram import Bot, Dispatcher, F
@@ -22,9 +22,9 @@ from aiogram.types import (
     BufferedInputFile,
     CallbackQuery,
     FSInputFile,
-    InputMediaPhoto,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    InputMediaPhoto,
     LabeledPrice,
     Message,
     PreCheckoutQuery,
@@ -35,13 +35,14 @@ from .config import (
     BOT_TOKEN,
     BOT_USERNAME,
     DATA_DIR,
-    ROOT,
-    LOG_LEVEL,
     FREE_MODE,
+    LOG_LEVEL,
     PRICE_STARS,
+    ROOT,
     SUPPORT_HANDLE,
     TIME_ZONE,
 )
+from .coupons import Coupons
 from .parsing import (
     MOTHER_MAX,
     NAME_MAX,
@@ -55,7 +56,6 @@ from .parsing import (
 from .pdf import pdf_filename, render_pdf
 from .presentation import closing, full_reading, tarot_section, teaser
 from .soul_map import make_reading
-from .coupons import Coupons
 from .store import Store, details_of
 
 
@@ -128,7 +128,10 @@ def end_keyboard() -> InlineKeyboardMarkup:
     if BOT_USERNAME:
         rows.append([InlineKeyboardButton(
             text="📤 לשתף עם חברים",
-            url=f"https://t.me/share/url?url={quote(f'https://t.me/{BOT_USERNAME}')}&text={quote('גלו את מפת המזל שלכם ✦')}",
+            url=(
+                f"https://t.me/share/url?url={quote(f'https://t.me/{BOT_USERNAME}')}"
+                f"&text={quote('גלו את מפת המזל שלכם ✦')}"
+            ),
         )])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -419,7 +422,10 @@ async def ask_coupon(query: CallbackQuery, state: FSMContext) -> None:
 async def got_coupon(message: Message, state: FSMContext) -> None:
     code, expires = coupons.check(message.text, today())
     if not code:
-        text = ("הקופון הזה כבר פג תוקף 😔" if expires else "הקוד לא תקין. קוד קופון נראה כך: <code>MAZAL-ABC123DEF</code>. בדקו ונסו שוב, או שלמו בכוכבים 👇")
+        text = (
+            "הקופון הזה כבר פג תוקף 😔" if expires
+            else "הקוד לא תקין. קוד קופון נראה כך: <code>MAZAL-ABC123DEF</code>. בדקו ונסו שוב, או שלמו בכוכבים 👇"
+        )
         await message.answer(text, reply_markup=unlock_keyboard(message.from_user.id))
         await state.set_state(Ask.ready)
         return

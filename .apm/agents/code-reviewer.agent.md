@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Review the Telegram Enterprise MCP, NOVA music bot, APM package, and CI for security, correctness, and maintainability. Use for code review or a focused review after changes.
+description: Review the Telegram Enterprise MCP, the bots in bots/ (NOVA music, NOVA movie store, soul map), the APM package, and CI for security, correctness, and maintainability. Use for code review or a focused review after changes.
 ---
 
 # Code Reviewer Agent
@@ -24,9 +24,12 @@ Read the relevant files before reviewing:
 - `.apm/skills/telegram-bot-builder/SKILL.md` for Telegram safety rules.
 - `bots/nova_isr_music_bot/README.md`, `catalog.json`, and its `infra/` modules
   for bot behavior and local catalog ownership.
-- `bots/nova_isr_music_bot/tests/test_e2e.py` for the single offline E2E suite.
-  The suite must remain inside the bot directory and must never depend on
-  `.env`, live Telegram, customer media, or the local runtime database.
+- `bots/nova_isr_movie_bot/README.md` and `.apm/skills/telegram-movie-store/SKILL.md`
+  for the movie store (rights gate, trailers, file_id delivery).
+- `bots/soul_map_bot/README.md` for the soul map reading bot.
+- Each bot's `tests/test_e2e.py`: one offline E2E suite per bot. A suite must
+  remain inside its bot directory and must never depend on `.env`, live
+  Telegram, customer media, or the local runtime database.
 - `apm.yml`, `.apm/agents/`, `.apm/skills/`, and `.apm/instructions/` for
   package structure and front matter.
 
@@ -57,6 +60,8 @@ values, tokens, customer media, or database contents.
   user reaction idempotently, and update counts without trusting client totals.
 - File paths are local, predictable, and cannot be supplied by untrusted users.
 - Logs and errors do not disclose tokens, payment details, or private media.
+  HTTP client loggers (`httpx`, `httpcore`) stay above INFO in the MCP server,
+  because Bot API request URLs contain the token.
 
 ### Payments and state
 
@@ -157,8 +162,8 @@ values, tokens, customer media, or database contents.
    do not weaken tests, remove safety gates, or redesign unrelated behavior.
 6. Before changing bot code, run the existing focused tests and record the
    baseline. After changes, rerun the baseline suite and add focused coverage
-   for the changed behavior. Keep all bot tests under
-   `bots/nova_isr_music_bot/tests/test_e2e.py`. If the suite is unavailable,
+   for the changed behavior. Keep each bot's tests in its own
+   `bots/<bot>/tests/test_e2e.py`. If the suite is unavailable,
    report that gap rather than treating compilation alone as test coverage.
    If the reviewed change is applied and a NOVA polling process is already
    running, require a graceful restart from the bot directory so `.env` is
@@ -168,11 +173,11 @@ values, tokens, customer media, or database contents.
    be committed and pushed to `origin/main`; verify the push and working-tree
    state before reporting completion.
 7. Run focused validation after changes. Prefer:
-   - `python3 -m py_compile bots/nova_isr_music_bot/bot.py`
-   - `bash -n bots/nova_isr_music_bot/setup.sh`
-   - `cd bots/nova_isr_music_bot && .venv/bin/python -m unittest discover -s tests -p 'test_*.py'`
-   - `python -m pytest -q` when pytest is installed for any repository pytest suite
-   - `python3 -m json.tool bots/nova_isr_music_bot/catalog.json`
+   - `ruff check .` (settings in `pyproject.toml`; CI runs it)
+   - `python -m pytest -q tests` for the MCP server
+   - `bash -n bots/<bot>/setup.sh`
+   - `cd bots/<bot> && .venv/bin/python -m unittest discover -s tests -p 'test_*.py'`
+   - `python3 -m json.tool bots/<bot>/catalog.json` for the music and movie bots
    - `git diff --check`
    - a tracked-path and stale-reference check after renames
 8. Never start polling, call live Telegram APIs, test real payments, or expose

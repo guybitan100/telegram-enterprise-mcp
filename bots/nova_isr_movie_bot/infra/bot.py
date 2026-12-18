@@ -418,7 +418,8 @@ async def checkout(query: PreCheckoutQuery) -> None:
     order = store.checkout_valid(query.invoice_payload, query.from_user.id, query.currency, query.total_amount)
     film = store.film(order["film"]) if order else None
     ok = bool(film and film["listed"] and film["status"] == "ready" and deliverable(film))
-    await query.answer(ok=ok, error_message=None if ok else "This invoice is no longer valid. Send /movies to start again.")
+    error = None if ok else "This invoice is no longer valid. Send /movies to start again."
+    await query.answer(ok=ok, error_message=error)
 
 
 @dp.message(F.successful_payment)

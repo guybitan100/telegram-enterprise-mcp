@@ -1,19 +1,20 @@
 # Telegram Enterprise MCP agent package
 
-This package contains the agent, skill, and repository instructions for the
-local Telegram Enterprise MCP. The application itself is a Python STDIO MCP
-server, not a generic bot template or a deployed service.
+This package contains the agents, skills, and repository instructions for the
+Telegram Enterprise MCP repository: a Python STDIO MCP server plus three
+Telegram Stars bots under `bots/`. It is not a generic bot template or a
+deployed service.
 
 ## Package contents
 
 - [`agents/telegram-engineer.agent.md`](./agents/telegram-engineer.agent.md):
-  production-oriented Telegram MCP agent.
-- [`agents/code-reviewer.agent.md`](./agents/code-reviewer.agent.md): focused
-  security and correctness reviewer for the MCP and NOVA bot.
+  engineer for the MCP server and the NOVA music bot.
+- [`agents/code-reviewer.agent.md`](./agents/code-reviewer.agent.md): security
+  and correctness reviewer for the MCP server, all bots, the package and CI.
 - [`agents/movie-store-engineer.agent.md`](./agents/movie-store-engineer.agent.md):
   agent for the NOVA movie store bot (films sold for Stars with trailers).
 - [`skills/telegram-bot-builder/SKILL.md`](./skills/telegram-bot-builder/SKILL.md):
-  implementation and safety workflow.
+  MCP and NOVA music bot workflow: safety gates, catalog, previews, Suno.
 - [`skills/telegram-movie-store/SKILL.md`](./skills/telegram-movie-store/SKILL.md):
   movie bot workflow: rights gate, catalog, trailers, file_id delivery, tests.
 - [`instructions/repository.instructions.md`](./instructions/repository.instructions.md):

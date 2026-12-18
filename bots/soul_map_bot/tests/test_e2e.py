@@ -7,7 +7,8 @@ Bot API call instead of reaching Telegram. No .env, network or payments needed.
 import os
 import tempfile
 import unittest
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
+
 
 os.environ["BOT_TOKEN"] = "123456789:offline-test-token"
 os.environ["ADMIN_ID"] = "1"
@@ -36,7 +37,6 @@ from aiogram.types import (  # noqa: E402
     Update,
     User,
 )
-
 from infra import bot as app  # noqa: E402
 from infra.parsing import (  # noqa: E402
     NAME_MAX,
@@ -68,13 +68,13 @@ class FakeSession(BaseSession):
                 raise RuntimeError("telegram down")
             return Message(
                 message_id=len(self.calls),
-                date=datetime.now(timezone.utc),
+                date=datetime.now(UTC),
                 chat=Chat(id=method.chat_id, type="private"),
                 text=getattr(method, "text", None),
             )
         if isinstance(method, SendMediaGroup):
             return [
-                Message(message_id=len(self.calls) * 10 + i, date=datetime.now(timezone.utc),
+                Message(message_id=len(self.calls) * 10 + i, date=datetime.now(UTC),
                         chat=Chat(id=method.chat_id, type="private"))
                 for i, _ in enumerate(method.media)
             ]
@@ -96,13 +96,13 @@ def user(uid=USER):
 
 def text_update(text, uid=USER):
     return Update(update_id=1, message=Message(
-        message_id=1, date=datetime.now(timezone.utc),
+        message_id=1, date=datetime.now(UTC),
         chat=Chat(id=uid, type="private"), from_user=user(uid), text=text,
     ))
 
 
 def callback_update(data, uid=USER):
-    message = Message(message_id=2, date=datetime.now(timezone.utc),
+    message = Message(message_id=2, date=datetime.now(UTC),
                       chat=Chat(id=uid, type="private"), from_user=user(uid), text="x")
     return Update(update_id=2, callback_query=CallbackQuery(
         id="cb", from_user=user(uid), chat_instance="ci", message=message, data=data,
@@ -117,7 +117,7 @@ def checkout_update(payload, amount=2, uid=USER):
 
 def paid_update(payload, amount=2, charge="charge-1", uid=USER):
     return Update(update_id=4, message=Message(
-        message_id=5, date=datetime.now(timezone.utc), chat=Chat(id=uid, type="private"),
+        message_id=5, date=datetime.now(UTC), chat=Chat(id=uid, type="private"),
         from_user=user(uid),
         successful_payment=SuccessfulPayment(
             currency="XTR", total_amount=amount, invoice_payload=payload,
@@ -436,9 +436,8 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(r.parasha.holiday, "סוכות")
 
     def test_pdf_fits_two_pages_for_longest_names(self):
-        from weasyprint import HTML
-
         from infra.pdf import ASSETS, _html
+        from weasyprint import HTML
 
         r = make_reading("שששששששששש ששששששששששש", "שששששששששששששש", date(1985, 10, 1), True, FIXED_TODAY)
         document = HTML(string=_html(r), base_url=str(ASSETS)).render()

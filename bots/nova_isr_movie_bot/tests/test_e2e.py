@@ -12,8 +12,9 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
 
 TOKEN = "123456789:offline-test-token"
 os.environ["BOT_TOKEN"] = TOKEN
@@ -48,7 +49,6 @@ from aiogram.types import (  # noqa: E402
     User,
     Video,
 )
-
 from infra import bot as app  # noqa: E402
 from infra.catalog import validate_catalog  # noqa: E402
 from infra.media import probe, trailer_window  # noqa: E402
@@ -69,7 +69,7 @@ class FakeSession(BaseSession):
 
     async def make_request(self, bot, method, timeout=None):
         self.calls.append(method)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         chat = Chat(id=getattr(method, "chat_id", USER), type="private")
         n = len(self.calls)
         if isinstance(method, SendVideo):
@@ -103,7 +103,7 @@ def user(uid=USER):
 
 def message_update(uid=USER, chat_type="private", **fields):
     return Update(update_id=1, message=Message(
-        message_id=1, date=datetime.now(timezone.utc),
+        message_id=1, date=datetime.now(UTC),
         chat=Chat(id=uid, type=chat_type), from_user=user(uid), **fields,
     ))
 
@@ -113,7 +113,7 @@ def text_update(text, uid=USER):
 
 
 def callback_update(data, uid=USER, chat_type="private"):
-    message = Message(message_id=2, date=datetime.now(timezone.utc),
+    message = Message(message_id=2, date=datetime.now(UTC),
                       chat=Chat(id=uid, type=chat_type), from_user=user(uid), text="x")
     return Update(update_id=2, callback_query=CallbackQuery(
         id="cb", from_user=user(uid), chat_instance="ci", message=message, data=data,

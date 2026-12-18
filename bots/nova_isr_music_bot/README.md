@@ -37,43 +37,43 @@ working directory. Never commit `.env`, `data/store.db`, or media files.
 - `catalog.json`: local MP3 titles, descriptions, three-line campaigns, and
   Suno cover metadata.
 - `logo.png`: canonical BotFather profile icon; it is not sent inside the bot.
-- `tests/`: focused bot tests; keep bot tests in this directory.
-- `data/covers/`: downloaded cover art and generated previews; ignored by Git.
+- `tests/test_e2e.py`: the single offline E2E suite.
+- `data/`: generated previews, videos, cover art and `store.db`; ignored by Git.
 
 ## Usage
 
-Keep one polling instance running per token. Send `/admin` privately as the
-configured admin, then send an MP3 as Telegram audio with its title in the
-caption. Use `/balance` privately as the configured admin to read the bot's
-authoritative Telegram Stars balance; `/stats` reports local paid-order counts
-and gross configured-price totals. The bot rejects duplicate files, creates a midpoint preview with
-fade-in/out, and stores the original by SHA-256 content hash. The `/start` and
-`/music` commands send all catalog tracks automatically as Telegram paid-media
-videos with their Suno covers, without a song-selection menu. Telegram displays
-the media as locked preview content with an `Unlock` button and opens the native
-Stars payment screen in place. After payment, Telegram reveals the full
-video/audio track in the same paid-media message. Each post contains three
-short campaign lines and reaction buttons with per-track counters. A legacy
-invoice/download path remains available for older preview messages and
-purchased-track downloads.
+- `/start`, `/music`: every catalog track is sent automatically, with no
+  song-selection menu, as a playable, protected 30-second MP4 preview with its
+  Suno cover, three campaign lines, a **Buy full song** Stars button and
+  reaction counters (❤️ 🥰 😍 🔥). Buying opens a Stars invoice; a buyer without
+  enough Stars sees Telegram's own top-up screen. After payment the full MP3
+  arrives in the chat. Reacting keeps the buy button in place.
+- Paid Media is only a fallback for tracks without a playable preview, because
+  Telegram does not let anyone play locked paid media before purchase.
+- `/purchases`: the buyer's tracks, to download again. `/paysupport`: support.
 
-At startup, the bot indexes MP3s from `mp3/nova_isr/`, generates 30-second
-fallback previews, and generates full paid-media MP4 files from each MP3 and
-cover. Suno cover art is cached locally and used as each video's thumbnail.
-FFmpeg creates the video-player files in the ignored data directory.
-Tracks rejected by Suno's
-copyright filter keep their local production-tag descriptions and do not claim
-Suno-generated cover metadata.
+Admin, in a private chat only: `/admin`, then send an MP3 as Telegram audio
+with its title in the caption. The bot rejects duplicate files, creates a
+midpoint preview with fade-in/out, and stores the original by SHA-256 content
+hash. `/stats` reports paid orders and the Stars actually charged; `/balance`
+reads the bot's authoritative Telegram Stars balance.
 
-Before changing bot code or behavior, run the focused tests under `tests/` and
-record the baseline. Rerun them after the change. Tests must not require `.env`,
-live Telegram access, customer media, or the local runtime database.
+At startup, the bot indexes MP3s from `mp3/nova_isr/` using `catalog.json`,
+generates 30-second previews, preview videos and full paid-media videos with
+FFmpeg in the ignored `data/` directory, and caches Suno cover art as each
+video's thumbnail. Tracks rejected by Suno's copyright filter keep their local
+production-tag descriptions and do not claim Suno-generated cover metadata.
 
-Run the single offline end-to-end suite with:
+## Tests
+
+Run the single offline E2E suite before and after every change:
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -p 'test_*.py'
 ```
+
+It needs no `.env`, live Telegram access, customer media or the runtime
+database.
 
 ## Bot icon
 

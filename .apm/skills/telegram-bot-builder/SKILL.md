@@ -1,6 +1,6 @@
 ---
 name: telegram-bot-builder
-description: Maintain the Telegram Enterprise MCP with safe read and explicit-write Telegram Bot API tools.
+description: Maintain the Telegram Enterprise MCP with safe read and explicit-write Telegram Bot API tools, including approved PDF publishing to channels from GitHub Actions secrets.
 ---
 
 # Workflow
@@ -16,8 +16,11 @@ description: Maintain the Telegram Enterprise MCP with safe read and explicit-wr
    expose the token. Token rotation itself stays a manual BotFather action.
    After tests pass, commit the bot update and push it to `origin/main`, then
    verify the push and refresh or start the bot.
-3. Never request or print `TELEGRAM_BOT_TOKEN`. Use local environment variables
-   or a secret manager; do not commit `.env`, databases, media, or credentials.
+3. Never request or print `TELEGRAM_BOT_TOKEN`. Use local environment variables,
+   the ignored `.env` next to `server.py` (loaded only for unset variables), or
+   GitHub Actions secrets; do not commit `.env`, databases, media, or
+   credentials. Tests must set every gate variable explicitly so a developer's
+   real `.env` can never make them live.
    Keep generated previews and cached cover art under ignored bot data paths.
 4. Preserve the default dry-run behavior, exact chat allowlist, explicit
    `execute=true` write gate, and separate refund enablement.
@@ -102,3 +105,38 @@ When the user asks to upload or publish all local MP3 files into the NOVA bot:
    do not claim Telegram delivery when only local indexing was performed.
 7. Keep the tracked `logo.png` at the bot root for BotFather branding; do not
    copy it into ignored runtime data or send it as the bot's welcome message.
+
+## Channel document publishing
+
+For sending a PDF (for example the weekly "לימוד תורה יומי" booklet) to a
+channel:
+
+1. Locally, `publish_document(chat_id, path, caption)` uploads a PDF of at
+   most 50 MB from `TELEGRAM_UPLOAD_DIR` as multipart `sendDocument`. Paths are
+   resolved with `core.pdf_inside`, which refuses anything outside the folder,
+   non-PDF files and missing files. The dry run reports file name and size,
+   never the bytes.
+2. When the token lives only in a GitHub Actions secret, use a manual
+   `workflow_dispatch` workflow, as in
+   `.github/workflows/publish-halacha-booklet.yml` with
+   `tools/publish_booklet.py`: the secret is passed as an environment
+   variable, the chat comes from a repository variable and is the only chat
+   allowed, and the "send" input defaults to false (dry run). Secrets cannot
+   be read back from GitHub; never try.
+3. Each real post needs the user's explicit yes for that post: show the dry
+   run first, then run again with "send" checked. Never schedule posts
+   or reuse an earlier approval. On a transport error the outcome is unknown,
+   so check the channel before sending again.
+4. To find a channel ID with only the bot token, run the workflow's "find"
+   mode: it reads `getUpdates` (`my_chat_member`, `channel_post`) and lists
+   channel `id`, `title` and `username` without sending anything. If none
+   appears, ask the user to post any message in the channel and run it again.
+   It fails while a webhook is set.
+5. From this machine, start and read workflow runs through the GitHub REST
+   API with the credential that `git push` already uses
+   (`git credential fill`), never printing it. Read results from the job log;
+   set repository variables (not secrets) the same way only when the user
+   asks.
+6. Known setup: @DailyHalachaBot (secret `DAILYHALACHABOT`) posts to channel
+   "דף יומי" (`@teledaff`), whose ID is the repository variable
+   `DAILY_HALACHA_CHAT_ID`. The bot is a channel admin allowed to post.

@@ -7,8 +7,10 @@ import pytest
 
 os.environ["TELEGRAM_BOT_TOKEN"] = "123:offline-test-token"
 os.environ["TELEGRAM_ALLOWED_CHATS"] = "@a, -100123"
-os.environ.pop("TELEGRAM_ENABLE_WRITES", None)
-os.environ.pop("TELEGRAM_ENABLE_REFUNDS", None)
+# Set, not removed, so a developer's real .env can never fill them in.
+os.environ["TELEGRAM_ENABLE_WRITES"] = "false"
+os.environ["TELEGRAM_ENABLE_REFUNDS"] = "false"
+os.environ["TELEGRAM_UPLOAD_DIR"] = ""
 
 import server  # noqa: E402
 from core import Telegram  # noqa: E402
@@ -109,3 +111,12 @@ def test_publish_document_needs_upload_dir_and_allowlisted_chat(upload_dir, monk
     monkeypatch.delenv("TELEGRAM_UPLOAD_DIR")
     with pytest.raises(ValueError, match="disabled"):
         server.publish_document("@a", "week.pdf")
+
+
+def test_env_file_fills_only_unset_values(tmp_path):
+    path = tmp_path / ".env"
+    path.write_text("# comment\nTELEGRAM_BOT_TOKEN='from-file'\nTELEGRAM_ALLOWED_CHATS=@file\nBROKEN\n")
+    env = {"TELEGRAM_ALLOWED_CHATS": "@client"}
+    server.load_env_file(path, env)
+    assert env == {"TELEGRAM_ALLOWED_CHATS": "@client", "TELEGRAM_BOT_TOKEN": "from-file"}
+    server.load_env_file(tmp_path / "missing", env)

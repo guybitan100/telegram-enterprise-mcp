@@ -50,16 +50,20 @@ directory outside the repository; never commit them.
    (step 10), publish (step 9), and report what changed in this skill. Do not commit or push
    unless the user asks.
 9. **Publish to the "דף יומי" Telegram channel, only after the user
-   approves.** Copy the QA-passed PDF into `TELEGRAM_UPLOAD_DIR`, then call
-   the MCP tool `publish_document(chat_id, path, caption)` without `execute`
-   and show the user the dry run: chat, file name, size and caption (a
-   short Hebrew line, for example "לימוד תורה יומי – שבוע פרשת בא, 10.1–16.1.2027").
-   Send with `execute=true` only after an explicit yes for that post; never
-   post automatically or reuse an earlier approval. The channel must be in
-   `TELEGRAM_ALLOWED_CHATS` (prefer its numeric ID), the bot must be a channel
-   admin allowed to post, and `TELEGRAM_ENABLE_WRITES=true`. Report the
-   returned `message_id`; on a transport error the outcome is unknown, so
-   check the channel before sending again.
+   approves.** The bot is @DailyHalachaBot; its token is the GitHub secret
+   `DAILYHALACHABOT` and never leaves GitHub. Copy the QA-passed PDF into
+   `booklets/` at the repository root, commit and push it (with the user's
+   approval), then have the user run the **Publish halacha booklet** workflow
+   (Actions → Run workflow) with the file name and a short Hebrew caption,
+   for example "לימוד תורה יומי – שבוע פרשת בא, 10.1–16.1.2027". Run it
+   first with "send" unchecked: the dry run shows chat, file name, size and
+   caption. Check "send" only after an explicit yes for that post; never post
+   automatically or reuse an earlier approval. The channel is the repository
+   variable `DAILY_HALACHA_CHAT_ID` (prefer its numeric ID), and the bot must
+   be a channel admin allowed to post. Report the returned `message_id`; on
+   a transport error the outcome is unknown, so check the channel before
+   sending again. Locally, the MCP tool `publish_document` does the same with
+   a token in the ignored `.env`.
 10. **Yearly plan.** `python3 scripts/build_plan2.py OUT.pdf` makes the yearly
    plan PDF: logo cover, a clickable list of all 56 weeks, and a "מוכן" mark on
    every week whose days are all in `days/`. Rebuild it after each new week.

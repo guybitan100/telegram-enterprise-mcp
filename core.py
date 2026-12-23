@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -27,8 +28,10 @@ READ = {
     "getChatAdministrators",
     "getMyStarBalance",
     "getStarTransactions",
+    "getUpdates",
 }
 STARS_MIN, STARS_MAX = 1, 25_000
+UPLOAD_MAX_BYTES = 50 * 1024 * 1024  # Bot API upload limit
 
 audit = logging.getLogger("audit")
 
@@ -104,3 +107,14 @@ def stars(amount: int) -> int:
     if not STARS_MIN <= amount <= STARS_MAX:
         raise ValueError(f"Stars must be {STARS_MIN}..{STARS_MAX}")
     return amount
+
+
+def pdf_inside(root: str | Path, path: str) -> Path:
+    """Resolve `path` to an existing PDF of at most 50 MB inside `root`."""
+    base = Path(root).expanduser().resolve()
+    target = (base / path).resolve()
+    if not target.is_relative_to(base) or target.suffix.lower() != ".pdf" or not target.is_file():
+        raise ValueError("Document must be an existing .pdf file inside the upload folder")
+    if not 0 < target.stat().st_size <= UPLOAD_MAX_BYTES:
+        raise ValueError("Document must be 1 byte..50 MB")
+    return target

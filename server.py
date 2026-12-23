@@ -19,12 +19,25 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from core import Telegram, stars
+from core import Telegram, pdf_inside, stars
 
 
 # STDIO MCP uses stdout for the protocol; logging goes to stderr.
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("telegram-mcp")
+
+
+def load_env_file(path: Path, env: os._Environ[str] | dict[str, str] = os.environ) -> None:
+    """Fill unset variables from a local KEY=VALUE file; values are never logged."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and key and not key.startswith("#"):
+            env.setdefault(key.strip(), value.strip().strip("'\""))
+
+
+load_env_file(Path(__file__).with_name(".env"))
 
 
 def build_client(env: os._Environ[str] | dict[str, str] = os.environ) -> Telegram:
@@ -53,21 +66,12 @@ def require_file_id(file_id: str) -> str:
     return file_id
 
 
-UPLOAD_MAX_BYTES = 50 * 1024 * 1024  # Bot API upload limit
-
-
 def require_upload(path: str, env: os._Environ[str] | dict[str, str] = os.environ) -> Path:
     """Resolve `path` to a PDF inside TELEGRAM_UPLOAD_DIR, at most 50 MB."""
     root = env.get("TELEGRAM_UPLOAD_DIR", "").strip()
     if not root:
         raise ValueError("TELEGRAM_UPLOAD_DIR is not set: document uploads are disabled")
-    base = Path(root).expanduser().resolve()
-    target = (base / path).resolve()
-    if not target.is_relative_to(base) or target.suffix.lower() != ".pdf" or not target.is_file():
-        raise ValueError("Document must be an existing .pdf file inside TELEGRAM_UPLOAD_DIR")
-    if not 0 < target.stat().st_size <= UPLOAD_MAX_BYTES:
-        raise ValueError("Document must be 1 byte..50 MB")
-    return target
+    return pdf_inside(root, path)
 
 
 mcp = FastMCP("Telegram Enterprise MCP")

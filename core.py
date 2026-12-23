@@ -56,15 +56,35 @@ class Telegram:
         self.live = live
         self.client = client or httpx.Client(timeout=30, follow_redirects=False)
 
-    def call(self, method: str, payload: dict[str, Any] | None = None, execute: bool = False) -> Any:
-        """Call a Bot API method through the allowlist and dry-run gates."""
+    def call(
+        self,
+        method: str,
+        payload: dict[str, Any] | None = None,
+        execute: bool = False,
+        files: dict[str, tuple[str, bytes, str]] | None = None,
+    ) -> Any:
+        """Call a Bot API method through the allowlist and dry-run gates.
+
+        ``files`` maps a field to ``(filename, bytes, mime)`` and sends the call
+        as multipart; the dry run reports file names and sizes only.
+        """
         payload = payload or {}
         if "chat_id" in payload and str(payload["chat_id"]).strip() not in self.chats:
             raise ValueError("Chat not allowlisted")
         if method not in READ and not (self.live and execute):
-            return {"dry_run": True, "method": method, "payload": payload}
+            result: dict[str, Any] = {"dry_run": True, "method": method, "payload": payload}
+            if files:
+                result["files"] = {
+                    field: {"name": name, "bytes": len(data)} for field, (name, data, _) in files.items()
+                }
+            return result
+        url = f"https://api.telegram.org/bot{self.token}/{method}"
         try:
-            response = self.client.post(f"https://api.telegram.org/bot{self.token}/{method}", json=payload)
+            if files:
+                form = {key: str(value) for key, value in payload.items()}
+                response = self.client.post(url, data=form, files=files)
+            else:
+                response = self.client.post(url, json=payload)
             data = response.json()
         except (httpx.HTTPError, ValueError):
             # `from None` keeps the token-bearing URL out of the traceback.

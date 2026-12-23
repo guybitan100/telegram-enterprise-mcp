@@ -17,6 +17,8 @@ deployed service.
   MCP and NOVA music bot workflow: safety gates, catalog, previews, Suno.
 - [`skills/telegram-movie-store/SKILL.md`](./skills/telegram-movie-store/SKILL.md):
   movie bot workflow: rights gate, catalog, trailers, file_id delivery, tests.
+- [`skills/daily-halacha-booklet/SKILL.md`](./skills/daily-halacha-booklet/SKILL.md):
+  weekly "לימוד תורה יומי" Hebrew PDF booklet: plan, sources, render, QA.
 - [`instructions/repository.instructions.md`](./instructions/repository.instructions.md):
   repository-wide guardrails.
 - [`instructions/copilot.instructions.md`](./instructions/copilot.instructions.md):

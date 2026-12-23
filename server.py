@@ -5,6 +5,7 @@ Configuration (environment):
   TELEGRAM_ALLOWED_CHATS  comma-separated chat usernames or numeric IDs
   TELEGRAM_ENABLE_WRITES  "true" lets write tools run when called with execute=true
   TELEGRAM_ENABLE_REFUNDS "true" additionally enables the refund tool
+  TELEGRAM_UPLOAD_DIR     folder publish_document may upload PDFs from
 
 Write tools default to a dry run that returns the request they would send.
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+from pathlib import Path
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -49,6 +51,23 @@ def require_file_id(file_id: str) -> str:
     if not file_id or "://" in file_id:
         raise ValueError("Use an existing Telegram file ID, not a URL")
     return file_id
+
+
+UPLOAD_MAX_BYTES = 50 * 1024 * 1024  # Bot API upload limit
+
+
+def require_upload(path: str, env: os._Environ[str] | dict[str, str] = os.environ) -> Path:
+    """Resolve `path` to a PDF inside TELEGRAM_UPLOAD_DIR, at most 50 MB."""
+    root = env.get("TELEGRAM_UPLOAD_DIR", "").strip()
+    if not root:
+        raise ValueError("TELEGRAM_UPLOAD_DIR is not set: document uploads are disabled")
+    base = Path(root).expanduser().resolve()
+    target = (base / path).resolve()
+    if not target.is_relative_to(base) or target.suffix.lower() != ".pdf" or not target.is_file():
+        raise ValueError("Document must be an existing .pdf file inside TELEGRAM_UPLOAD_DIR")
+    if not 0 < target.stat().st_size <= UPLOAD_MAX_BYTES:
+        raise ValueError("Document must be 1 byte..50 MB")
+    return target
 
 
 mcp = FastMCP("Telegram Enterprise MCP")
@@ -127,6 +146,18 @@ def publish_video(chat_id: str, file_id: str, caption: str = "", execute: bool =
         "caption": require_text("caption", caption, 1024, allow_empty=True),
     }
     return tg.call("sendVideo", payload, execute)
+
+
+@mcp.tool()
+def publish_document(chat_id: str, path: str, caption: str = "", execute: bool = False) -> Any:
+    """Upload a PDF from TELEGRAM_UPLOAD_DIR to an allowlisted chat.
+
+    `path` is relative to TELEGRAM_UPLOAD_DIR. Dry run unless execute=true.
+    """
+    target = require_upload(path)
+    payload = {"chat_id": chat_id, "caption": require_text("caption", caption, 1024, allow_empty=True)}
+    files = {"document": (target.name, target.read_bytes(), "application/pdf")}
+    return tg.call("sendDocument", payload, execute, files)
 
 
 @mcp.tool()

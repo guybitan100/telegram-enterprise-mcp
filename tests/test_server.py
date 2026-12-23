@@ -16,7 +16,7 @@ from core import Telegram  # noqa: E402
 
 def test_every_tool_has_a_description():
     tools = asyncio.run(server.mcp.list_tools())
-    assert len(tools) == 14
+    assert len(tools) == 15
     assert all(tool.description and tool.description.strip() for tool in tools)
 
 
@@ -64,3 +64,48 @@ def test_read_tool_reaches_telegram(monkeypatch):
         lambda request: httpx.Response(200, json={"ok": True, "result": {"id": -100123}})))
     monkeypatch.setattr(server, "tg", Telegram("123:offline-test-token", "-100123", client=client))
     assert server.chat_info("-100123") == {"id": -100123}
+
+
+@pytest.fixture
+def upload_dir(tmp_path, monkeypatch):
+    (tmp_path / "week.pdf").write_bytes(b"%PDF-1.7 test")
+    (tmp_path / "notes.txt").write_text("not a pdf")
+    monkeypatch.setenv("TELEGRAM_UPLOAD_DIR", str(tmp_path))
+    return tmp_path
+
+
+def test_publish_document_dry_run_reports_file_not_bytes(upload_dir):
+    result = server.publish_document("@a", "week.pdf", "שבוע פרשת בא", execute=True)
+    assert result["dry_run"] and result["method"] == "sendDocument"
+    assert result["payload"] == {"chat_id": "@a", "caption": "שבוע פרשת בא"}
+    assert result["files"] == {"document": {"name": "week.pdf", "bytes": 13}}
+
+
+def test_publish_document_uploads_multipart_when_live(upload_dir, monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["type"] = request.headers["content-type"]
+        seen["body"] = request.content
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 7}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(server, "tg", Telegram("123:offline-test-token", "@a", True, client))
+    assert server.publish_document("@a", "week.pdf", execute=True) == {"message_id": 7}
+    assert seen["type"].startswith("multipart/form-data")
+    assert b"%PDF-1.7 test" in seen["body"] and b'filename="week.pdf"' in seen["body"]
+
+
+@pytest.mark.parametrize("path", ["../outside.pdf", "notes.txt", "missing.pdf", "/etc/passwd"])
+def test_publish_document_refuses_paths_outside_rules(upload_dir, path):
+    (upload_dir.parent / "outside.pdf").write_bytes(b"%PDF")
+    with pytest.raises(ValueError):
+        server.publish_document("@a", path)
+
+
+def test_publish_document_needs_upload_dir_and_allowlisted_chat(upload_dir, monkeypatch):
+    with pytest.raises(ValueError, match="not allowlisted"):
+        server.publish_document("@other", "week.pdf")
+    monkeypatch.delenv("TELEGRAM_UPLOAD_DIR")
+    with pytest.raises(ValueError, match="disabled"):
+        server.publish_document("@a", "week.pdf")

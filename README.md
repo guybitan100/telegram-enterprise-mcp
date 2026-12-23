@@ -58,12 +58,13 @@ Docker: `docker build -t telegram-mcp .` then
 | Kind | Tools |
 | --- | --- |
 | Read | `bot_info`, `chat_info`, `member_count`, `administrators`, `star_balance`, `transactions` |
-| Write | `send_message`, `edit_message`, `pin_message`, `publish_video`, `publish_paid_media`, `create_invoice`, `create_invite`, `refund` |
+| Write | `send_message`, `edit_message`, `pin_message`, `publish_video`, `publish_document`, `publish_paid_media`, `create_invoice`, `create_invite`, `refund` |
 
 Write tools return a dry run (the request they would send) unless
 `TELEGRAM_ENABLE_WRITES=true` **and** the call passes `execute=true`. `refund`
 also needs `TELEGRAM_ENABLE_REFUNDS=true`. Media tools take existing Telegram
-file IDs, never URLs. Text lengths, Star amounts (1–25,000) and pagination are
+file IDs, never URLs; `publish_document` alone uploads a local PDF (at most
+50 MB) and only from `TELEGRAM_UPLOAD_DIR`. Text lengths, Star amounts (1–25,000) and pagination are
 validated before anything is sent.
 
 ### Safety and limitations
